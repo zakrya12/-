@@ -18,12 +18,31 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract project files
+      - name: Inspect and extract project files
+        shell: bash
         run: |
-          unzip -q ".github/kingdom-of-gems-github-ready (1).zip" -d extracted
-          test -f extracted/jewel-upload/package.json
-          cp -a extracted/jewel-upload/. .
-          rm -rf extracted ".github/kingdom-of-gems-github-ready (1).zip"
+          set -euxo pipefail
+          ZIP=".github/kingdom-of-gems-github-ready (1).zip"
+          test -s "$ZIP"
+          unzip -t "$ZIP"
+          mkdir -p extracted
+          unzip -q "$ZIP" -d extracted
+
+          PACKAGE_JSON="$(find extracted -type f -name package.json -not -path '*/node_modules/*' -print -quit)"
+          if [ -z "$PACKAGE_JSON" ]; then
+            echo "ERROR: package.json was not found inside the uploaded ZIP."
+            echo "Archive contents:"
+            find extracted -maxdepth 4 -type f | sort | head -200
+            exit 1
+          fi
+
+          PROJECT_DIR="$(dirname "$PACKAGE_JSON")"
+          echo "Detected project directory: $PROJECT_DIR"
+          test -f "$PROJECT_DIR/index.html" || test -d "$PROJECT_DIR/src" || test -d "$PROJECT_DIR/public"
+          cp -a "$PROJECT_DIR"/. .
+          rm -rf extracted "$ZIP"
+
+          test -f package.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
