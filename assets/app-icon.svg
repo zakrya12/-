@@ -1,32 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
 <defs>
- <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#081b59"/><stop offset=".55" stop-color="#31116f"/><stop offset="1" stop-color="#090d2b"/></linearGradient>
- <radialGradient id="glow"><stop stop-color="#5cf9ff" stop-opacity=".9"/><stop offset="1" stop-color="#1762ff" stop-opacity="0"/></radialGradient>
- <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff5a6"/><stop offset=".3" stop-color="#ffd64a"/><stop offset=".65" stop-color="#e88a12"/><stop offset="1" stop-color="#fff0a0"/></linearGradient>
- <linearGradient id="gem" x2=".8" y2="1"><stop stop-color="#b8ff8b"/><stop offset=".4" stop-color="#16df9a"/><stop offset="1" stop-color="#007b54"/></linearGradient>
- <linearGradient id="ruby" x2="0" y2="1"><stop stop-color="#ffb0e4"/><stop offset="1" stop-color="#d50055"/></linearGradient>
- <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#8df7ff"/><stop offset="1" stop-color="#0756dc"/></linearGradient>
- <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0877d9"/><stop offset=".55" stop-color="#35c7f4"/><stop offset="1" stop-color="#123c85"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff8a9"/><stop offset=".35" stop-color="#ffd52e"/><stop offset=".7" stop-color="#f18b00"/><stop offset="1" stop-color="#a94a00"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#80f4ff"/><stop offset="1" stop-color="#0064db"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ffb0c9"/><stop offset="1" stop-color="#d90048"/></linearGradient>
+ <linearGradient id="green" x2="0" y2="1"><stop stop-color="#aaffb4"/><stop offset="1" stop-color="#00a85b"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="7"/></filter>
 </defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<circle cx="256" cy="250" r="230" fill="url(#glow)"/>
-<g opacity=".95" fill="#4b36a2" stroke="#9c72ff" stroke-width="7">
- <path d="M58 332V205l43-54 42 54v127z"/><path d="M151 326V130l48-66 48 66v196z"/><path d="M265 326V130l48-66 48 66v196z"/><path d="M369 332V205l43-54 42 54v127z"/>
-</g>
-<g fill="#ffc65a" opacity=".9"><path d="M89 205h24v50H89zM183 137h29v70h-29zM300 137h29v70h-29zM400 205h24v50h-24z"/></g>
-<path d="M64 352Q256 310 448 352V430H64z" fill="#18103f" stroke="#a66bff" stroke-width="7"/>
-<ellipse cx="256" cy="416" rx="166" ry="28" fill="#ffc94d" opacity=".25" filter="url(#shadow)"/>
-<!-- crown -->
-<path d="M111 244l24-93 77 65 44-113 44 113 77-65 24 93-25 93H136z" fill="url(#gold)" stroke="#fff0a0" stroke-width="10" stroke-linejoin="round"/>
-<path d="M132 255h248l-15 67H147z" fill="#d77d0c" stroke="#ffe68b" stroke-width="8"/>
-<path d="M256 128l31 66-31 49-31-49z" fill="url(#ruby)" stroke="#fff1c1" stroke-width="7"/>
-<path d="M177 213l34 29-37 26-24-31z" fill="url(#blue)" stroke="#fff1c1" stroke-width="6"/>
-<path d="M335 213l-34 29 37 26 24-31z" fill="url(#blue)" stroke="#fff1c1" stroke-width="6"/>
-<circle cx="135" cy="151" r="13" fill="#fff2a0"/><circle cx="377" cy="151" r="13" fill="#fff2a0"/>
-<!-- emerald -->
-<path d="M160 327l96-43 96 43-17 104H177z" fill="url(#gem)" stroke="#a7ffd9" stroke-width="9" stroke-linejoin="round"/>
-<path d="M160 327l96 18 96-18-96-43z" fill="#5affc1" opacity=".85"/>
-<path d="M256 345v86M160 327l96 104 96-104" fill="none" stroke="#d0ffe9" stroke-opacity=".65" stroke-width="5"/>
-<path d="M206 373l50-28 50 28-50 58z" fill="#13bd82" opacity=".5"/>
-<g fill="#fff5ad"><path d="M75 115l7 20 20 7-20 7-7 20-7-20-20-7 20-7z"/><path d="M432 92l6 16 16 6-16 6-6 16-6-16-16-6 16-6z"/><circle cx="95" cy="290" r="5"/><circle cx="420" cy="300" r="5"/></g>
+<rect width="512" height="512" rx="108" fill="#ffb52e"/>
+<rect x="12" y="12" width="488" height="488" rx="98" fill="url(#sky)" stroke="#fff2a0" stroke-width="9"/>
+<path d="M25 330L25 210 83 142 140 210V330M372 330V210L429 142 487 210V330" fill="#5b55b9" stroke="#ffe38a" stroke-width="8"/>
+<path d="M90 330V170l54-70 55 70v160M313 330V170l54-70 55 70v160" fill="#5144a8" stroke="#ffe38a" stroke-width="8"/>
+<g fill="#ffeaa1"><path d="M72 210h22v50H72zM134 169h22v54h-22zM354 169h22v54h-22zM418 210h22v50h-22z"/></g>
+<path d="M44 350Q256 310 468 350V470H44z" fill="#176b3b"/>
+<path d="M100 254l25-95 72 65 59-128 59 128 72-65 25 95-30 66H130z" fill="url(#gold)" stroke="#fff6b4" stroke-width="11" stroke-linejoin="round"/>
+<path d="M124 262H388L369 319H143z" fill="#e67c00" stroke="#fff2a0" stroke-width="8"/>
+<path d="M256 119l35 67-35 53-35-53z" fill="url(#blue)" stroke="#fff" stroke-width="7"/>
+<path d="M176 213l34 27-35 27-27-33zM336 213l-34 27 35 27 27-33z" fill="url(#red)" stroke="#fff0b4" stroke-width="6"/>
+<rect x="53" y="294" width="406" height="112" rx="25" fill="#6b1b08" stroke="#ffda48" stroke-width="9"/>
+<text x="256" y="346" text-anchor="middle" font-family="Arial,sans-serif" font-size="51" font-weight="900" fill="#fff2a0" stroke="#743000" stroke-width="5" paint-order="stroke">مملكة</text>
+<text x="256" y="395" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="900" fill="#55eaff" stroke="#073a8b" stroke-width="6" paint-order="stroke">الجواهر</text>
+<path d="M110 421h292l-17 63H127z" fill="url(#gold)" stroke="#fff2a0" stroke-width="8"/>
+<path d="M139 421l39-33 39 33-39 48zM217 421l39-33 39 33-39 48zM295 421l39-33 39 33-39 48z" fill="url(#green)" stroke="#eaffcb" stroke-width="5"/>
+<g fill="#fff9c0"><path d="M72 82l8 21 21 8-21 8-8 21-8-21-21-8 21-8z"/><path d="M436 82l7 18 18 7-18 7-7 18-7-18-18-7 18-7z"/></g>
+<rect x="12" y="12" width="488" height="488" rx="98" fill="none" stroke="#fff4ba" stroke-width="8"/>
 </svg>
