@@ -560,6 +560,9 @@ export default function App() {
           </label>
         ) : <div className="notice"><Lock /> ميزة ثيم الصورة مقفلة لهذا المستوى. اطلب من الإدارة منحها لك.</div>}
         {p.photoTheme && <div className="row"><img className="theme-preview" src={p.photoTheme} alt="معاينة ثيم الصورة" /><button className="mini" onClick={() => change({ photoTheme: "" })}>إزالة الصورة</button></div>}
+        <button className="row" onClick={() => hasFeature("voiceTexts") && change({ voiceTextsEnabled: !p.voiceTextsEnabled })}>
+          النصوص داخل اللعب <span>{hasFeature("voiceTexts") ? (p.voiceTextsEnabled ? "مفعّلة" : "متوقفة") : "🔒 مقفلة"}</span>
+        </button>
         <h3>المميزات الممنوحة</h3>
         {p.grants.filter(g => g.expiresAt > Date.now()).length ? p.grants.filter(g => g.expiresAt > Date.now()).map((g,i) => <div className="row" key={g.codeId || i}><div><b>{g.features.map(f => ({photoTheme:"ثيم الصورة",voiceTexts:"النصوص الصوتية",music:"الموسيقى"} as Record<string,string>)[f] || f).join(" • ")}</b><small>{g.level ? `المستوى ${g.level}` : "جميع المستويات"} · ينتهي {new Date(g.expiresAt).toLocaleString("ar-SA")}</small><small>المتبقي: {Math.floor(Math.max(0,g.expiresAt-clockNow)/86400000)} يوم و{Math.floor((Math.max(0,g.expiresAt-clockNow)%86400000)/3600000)} ساعة و{Math.floor((Math.max(0,g.expiresAt-clockNow)%3600000)/60000)} دقيقة</small></div><span>مفعّلة</span></div>) : <p>لا توجد مميزات مؤقتة مفعّلة حاليًا.</p>}
         {hasFeature("music") ? (
