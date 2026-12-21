@@ -32,8 +32,11 @@ jobs:
       - name: Install web dependencies
         run: npm ci
 
-      - name: Install Capacitor Android tooling
-        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+      - name: Install Capacitor Android tooling and icon renderer
+        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 sharp
+
+      - name: Generate app icons
+        run: node scripts/generate-android-icons.mjs
 
       - name: Build game
         run: npm run build
@@ -42,6 +45,8 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          mkdir -p android/app/src/main/res
+          cp -R android-res/. android/app/src/main/res/
 
       - name: Build APK
         working-directory: android
