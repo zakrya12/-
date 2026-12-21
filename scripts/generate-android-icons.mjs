@@ -26,10 +26,6 @@ const adaptive = `<?xml version="1.0" encoding="utf-8"?>
 </adaptive-icon>`;
 await fs.promises.writeFile(path.join(anydpi, "ic_launcher.xml"), adaptive);
 await fs.promises.writeFile(path.join(anydpi, "ic_launcher_round.xml"), adaptive);
-const values = path.join(androidRes, "values");
-fs.mkdirSync(values, { recursive: true });
-await fs.promises.writeFile(path.join(values, "ic_launcher_colors.xml"), `<?xml version="1.0" encoding="utf-8"?>
-<resources><color name="ic_launcher_background">#101044</color></resources>`);
 const publicDir = path.join(root, "public");
 await sharp(svg).resize(192,192).png().toFile(path.join(publicDir, "icon-192.png"));
 await sharp(svg).resize(512,512).png().toFile(path.join(publicDir, "icon-512.png"));
