@@ -167,6 +167,19 @@ export const daily = () => ({
   uses: 0,
   claimed: [] as number[],
 });
+export const themes = [
+  { id: 0, name: "المملكة", colors: ["#783cc1", "#431889"], hue: 0 },
+  { id: 1, name: "زمرد الغابة", colors: ["#168b69", "#07533f"], hue: 35 },
+  { id: 2, name: "الماس الجليدي", colors: ["#39a9d6", "#17618e"], hue: 165 },
+  { id: 3, name: "الياقوت", colors: ["#d83d63", "#761b49"], hue: 315 },
+  { id: 4, name: "الشمس الذهبية", colors: ["#e7a52d", "#8c4c13"], hue: 25 },
+  { id: 5, name: "ليلة بنفسجية", colors: ["#8656e8", "#32116f"], hue: 285 },
+  { id: 6, name: "المحيط", colors: ["#2478bd", "#10345f"], hue: 190 },
+  { id: 7, name: "الورود", colors: ["#e56ca9", "#8d286d"], hue: 335 },
+  { id: 8, name: "البركان", colors: ["#dc5b2c", "#74220f"], hue: 10 },
+  { id: 9, name: "الفضاء", colors: ["#5362a8", "#1b1b4e"], hue: 250 },
+] as const;
+export type FeatureGrant = { features: string[]; level: number; issuedAt: number; expiresAt: number; codeId?: string };
 export const initial = {
   name: "",
   face: "/a0.webp",
@@ -187,7 +200,7 @@ export function load(): Player {
       ...initial,
       ...JSON.parse(localStorage.getItem("kingdom") || "{}"),
     };
-    return { ...p, inventory: powers.map((_, i) => p.inventory[i] ?? 0) };
+    return { ...initial, ...p, inventory: powers.map((_, i) => p.inventory[i] ?? 0), grants: Array.isArray(p.grants) ? p.grants : [], theme: Number.isInteger(p.theme) && p.theme >= 0 && p.theme < themes.length ? p.theme : 0 };
   } catch {
     return initial;
   }
