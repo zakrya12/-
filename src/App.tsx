@@ -190,6 +190,21 @@ export default function App() {
   function hasFeature(feature: string, atLevel = level || p.photoThemeLevel || 1) {
     return p.grants.some((g) => g.features.includes(feature) && g.expiresAt > Date.now() && (g.level === 0 || g.level === atLevel));
   }
+  function pictureTheme(file?: File) {
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1200;
+      const w = Math.min(img.width, img.height);
+      canvas.getContext("2d")!.drawImage(img, (img.width-w)/2, (img.height-w)/2, w, w, 0, 0, 1200, 1200);
+      change({ photoTheme: canvas.toDataURL("image/jpeg", 0.78) });
+      URL.revokeObjectURL(img.src);
+      toast("تم حفظ ثيم الصورة لهذا المستوى");
+    };
+    img.onerror = () => toast("تعذر قراءة الصورة");
+    img.src = URL.createObjectURL(file);
+  }
   async function redeem() {
     const value = code.trim();
     if (!value) return toast("أدخل رمز التفعيل");
@@ -365,7 +380,7 @@ export default function App() {
               hidden
               type="file"
               accept="image/*"
-              onChange={(e) => picture(e.target.files?.[0])}
+              onChange={(e) => pictureTheme(e.target.files?.[0])}
             />
           </label>
         </div>
