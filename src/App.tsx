@@ -591,8 +591,10 @@ export default function App() {
             </div>
           )) : <p>لا يوجد لاعبون في الترتيب حتى الآن. كن أول بطل!</p>
         ) : (
-          <div className="notice">تعذر تحميل الترتيب العالمي. تحقق من اتصال الخادم وإعداد قاعدة البيانات ثم أعد المحاولة. تقدمك المحلي محفوظ على جهازك ولن يتأثر.</div>
-          <button className="action green" onClick={() => { setLeaderState("loading"); fetch("/api/leaderboard", { headers: { Accept: "application/json" } }).then(async r => { if (!r.ok) throw new Error("offline"); return r.json(); }).then(data => { setLeaders(Array.isArray(data.players) ? data.players : []); setLeaderState("live"); }).catch(() => setLeaderState("offline")); }}>إعادة المحاولة</button>
+          <>
+            <div className="notice">تعذر تحميل الترتيب العالمي. تحقق من اتصال الخادم وإعداد قاعدة البيانات ثم أعد المحاولة. تقدمك المحلي محفوظ على جهازك ولن يتأثر.</div>
+            <button className="action green" onClick={() => { setLeaderState("loading"); fetch("/api/leaderboard", { headers: { Accept: "application/json" } }).then(async r => { if (!r.ok) throw new Error("offline"); return r.json(); }).then(data => { setLeaders(Array.isArray(data.players) ? data.players : []); setLeaderState("live"); }).catch(() => setLeaderState("offline")); }}>إعادة المحاولة</button>
+          </>
         )}
         <h3>إحصائياتك على هذا الجهاز</h3>
         <div className="row"><span>المستوى</span><b>{p.level}</b></div>
