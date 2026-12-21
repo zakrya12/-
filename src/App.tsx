@@ -220,7 +220,7 @@ export default function App() {
       if (!response.ok || !data.grant) throw new Error(data.message || "رمز غير صالح أو منتهي");
       const grant = data.grant;
       change({ grants: [...p.grants.filter((g) => g.codeId !== grant.codeId), grant], music: p.music || grant.features.includes("music") });
-      const labels: Record<string,string> = { photoTheme: "ثيم صورتك الشخصية", voiceTexts: "العبارات الصوتية والتشجيعية", music: "رفع الموسيقى", specialTheme: "الثيمات الخاصة" };
+      const labels: Record<string,string> = { photoTheme: "ثيم صورتك الشخصية", voiceTexts: "العبارات الصوتية والتشجيعية", music: "رفع الموسيقى" };
       const detail = grant.features.map((f:string) => labels[f] || f).join("، ");
       const until = new Date(grant.expiresAt).toLocaleString("ar-SA");
       setActivationNotice({ grant, detail, until });
@@ -561,8 +561,8 @@ export default function App() {
         ) : <div className="notice"><Lock /> ميزة ثيم الصورة مقفلة لهذا المستوى. اطلب من الإدارة منحها لك.</div>}
         {p.photoTheme && <div className="row"><img className="theme-preview" src={p.photoTheme} alt="معاينة ثيم الصورة" /><button className="mini" onClick={() => change({ photoTheme: "" })}>إزالة الصورة</button></div>}
         <h3>المميزات الممنوحة</h3>
-        {p.grants.filter(g => g.expiresAt > Date.now()).length ? p.grants.filter(g => g.expiresAt > Date.now()).map((g,i) => <div className="row" key={g.codeId || i}><div><b>{g.features.map(f => ({photoTheme:"ثيم الصورة",voiceTexts:"النصوص الصوتية",music:"الموسيقى",specialTheme:"الثيم الخاص"} as Record<string,string>)[f] || f).join(" • ")}</b><small>{g.level ? `المستوى ${g.level}` : "جميع المستويات"} · ينتهي {new Date(g.expiresAt).toLocaleString("ar-SA")}</small><small>المتبقي: {Math.floor(Math.max(0,g.expiresAt-clockNow)/86400000)} يوم و{Math.floor((Math.max(0,g.expiresAt-clockNow)%86400000)/3600000)} ساعة و{Math.floor((Math.max(0,g.expiresAt-clockNow)%3600000)/60000)} دقيقة</small></div><span>مفعّلة</span></div>) : <p>لا توجد مميزات مؤقتة مفعّلة حاليًا.</p>}
-        {p.music ? (
+        {p.grants.filter(g => g.expiresAt > Date.now()).length ? p.grants.filter(g => g.expiresAt > Date.now()).map((g,i) => <div className="row" key={g.codeId || i}><div><b>{g.features.map(f => ({photoTheme:"ثيم الصورة",voiceTexts:"النصوص الصوتية",music:"الموسيقى"} as Record<string,string>)[f] || f).join(" • ")}</b><small>{g.level ? `المستوى ${g.level}` : "جميع المستويات"} · ينتهي {new Date(g.expiresAt).toLocaleString("ar-SA")}</small><small>المتبقي: {Math.floor(Math.max(0,g.expiresAt-clockNow)/86400000)} يوم و{Math.floor((Math.max(0,g.expiresAt-clockNow)%86400000)/3600000)} ساعة و{Math.floor((Math.max(0,g.expiresAt-clockNow)%3600000)/60000)} دقيقة</small></div><span>مفعّلة</span></div>) : <p>لا توجد مميزات مؤقتة مفعّلة حاليًا.</p>}
+        {hasFeature("music") ? (
           <>
             <label className="row">
               رفع موسيقى <Upload />
@@ -634,7 +634,7 @@ export default function App() {
         <p>أنشئ رمزًا يضم ميزة واحدة أو عدة ميزات، وحدد المستوى ومدة الصلاحية. لا تكشف مفتاح الإدارة لأي لاعب.</p>
         <input type="password" dir="ltr" placeholder="مفتاح الإدارة" value={adminKey} onChange={e => setAdminKey(e.target.value)} />
         <h3>المميزات التي سيمنحها الرمز</h3>
-        {([["photoTheme","ثيم صورة اللاعب"],["voiceTexts","النصوص الصوتية والتشجيعية"],["music","رفع الموسيقى"],["specialTheme","الثيمات الخاصة"]] as [string,string][]).map(([id,label]) => <label className="row admin-check" key={id}><input type="checkbox" checked={adminFeatures.includes(id)} onChange={e => setAdminFeatures(old => e.target.checked ? [...old,id] : old.filter(x => x !== id))} />{label}</label>)}
+        {([["photoTheme","ثيم صورة اللاعب"],["voiceTexts","النصوص الصوتية والتشجيعية"],["music","رفع الموسيقى"]] as [string,string][]).map(([id,label]) => <label className="row admin-check" key={id}><input type="checkbox" checked={adminFeatures.includes(id)} onChange={e => setAdminFeatures(old => e.target.checked ? [...old,id] : old.filter(x => x !== id))} />{label}</label>)}
         <label className="row">المستوى<select value={adminLevel} onChange={e => setAdminLevel(e.target.value)}><option value="0">جميع المستويات</option>{range(100).map(i => <option key={i+1} value={i+1}>المستوى {i+1}</option>)}</select></label>
         <label className="row">مدة الصلاحية<select value={adminDays} onChange={e => setAdminDays(e.target.value)}>{[1,3,7,14,30,60,90,180,365].map(n => <option key={n} value={n}>{n} يوم</option>)}</select></label>
         <button className="action green" onClick={createFeatureCode}>إنشاء رمز المميزات</button>
