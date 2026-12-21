@@ -1201,3 +1201,10 @@ select {
 .world-theme-8 .board button { background:#287d6999; }
 .world-theme-9 .board button { background:#74542e99; }
 @media (max-width:620px) { .theme-grid { gap:7px; } .theme-choice { min-height:68px; } }
+
+
+.grant-veil { z-index:20; }
+.grant-card { width:min(92vw,440px); padding:22px; }
+.grant-card .demo svg { width:64px; height:64px; color:#b7f65b; }
+.grant-card .row { gap:10px; }
+.grant-card .row b { overflow-wrap:anywhere; }
