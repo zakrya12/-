@@ -57,7 +57,8 @@ export default function Round({
     [effect, fx] = useState(""),
     [result, end] = useState(""),
     [hint, setHint] = useState<number[]>([]),
-    [epoch, bump] = useState(0);
+    [epoch, bump] = useState(0),
+    [voiceLine, setVoiceLine] = useState("");
   const drag = useRef([0, 0]);
   const goal = 600 + level * 27 + (level % 10) * 40,
     reward = 2 + Math.floor(level / 30),
@@ -87,6 +88,19 @@ export default function Round({
   }, [board, busy, active, count, selected]);
   useEffect(() => {
     if (result !== "win") return;
+    const grant = p.grants.find(g => g.features.includes("voiceTexts") && g.expiresAt > Date.now() && (g.level === 0 || g.level === level));
+    if (grant) {
+      const lines = ["أحسنت! إنجاز رائع، واصل يا بطل!", "ممتاز! لقد تجاوزت هذا المستوى بنجاح!", "بطل المملكة! مهارتك تتحسن في كل مرحلة!", "رائع جدًا! استمر، فالمستوى القادم بانتظارك!"];
+      const line = lines[(level - 1) % lines.length];
+      setVoiceLine(line);
+      if ("speechSynthesis" in window && "SpeechSynthesisUtterance" in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(line);
+        utterance.lang = "ar-SA";
+        utterance.rate = 0.92;
+        window.speechSynthesis.speak(utterance);
+      }
+    } else setVoiceLine("");
     play("win");
     if (!p.effects) return;
     let i = 0;
@@ -252,7 +266,7 @@ export default function Round({
   }
   return (
     <main className="round screen">
-      <section className="game pop">
+      <section className={`game pop world-theme-${Math.floor((level - 1) / 10)}`}>
         <div className="flex items-center justify-between gap-2">
           <button
             className="orb"
@@ -391,6 +405,7 @@ export default function Round({
                       ? "أنت بطل المملكة!"
                       : "فوز رائع!"}
             </h2>
+            {voiceLine && result === "win" && <p className="coach-line">{voiceLine}</p>}
             <p>
               المستوى {level} • {score} نقطة
             </p>
