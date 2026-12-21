@@ -1,0 +1,448 @@
+import { useState, useRef, useEffect } from "react";
+import {
+  Pause,
+  Play,
+  House,
+  ShoppingBag,
+  ArrowLeft,
+  Settings,
+} from "lucide-react";
+import confetti from "canvas-confetti";
+import {
+  modes,
+  bonusIds,
+  fresh,
+  fall,
+  lines,
+  swap,
+  move,
+  range,
+  powers,
+  sound,
+  worlds,
+  type Player,
+} from "./game";
+export function Icon({ id }: { id: number }) {
+  return <img draggable={false} className="icon" src={`/${id}.webp`} alt="" />;
+}
+const sleep = (n: number) => new Promise((r) => setTimeout(r, n));
+export default function Round({
+  level,
+  p,
+  update,
+  go,
+  exit,
+  shop,
+  covered,
+  settings,
+}: {
+  settings: () => void;
+  level: number;
+  p: Player;
+  update: (f: (a: Player) => Player) => void;
+  go: (n: number) => void;
+  exit: () => void;
+  shop: () => void;
+  covered: boolean;
+}) {
+  const [board, setBoard] = useState(() => fresh(level)),
+    [selected, select] = useState(-1),
+    [score, setScore] = useState(0),
+    [time, setTime] = useState(90 - (level % 10) * 2),
+    [count, countTo] = useState(3),
+    [paused, pause] = useState(false),
+    [busy, lock] = useState(false),
+    [hit, mark] = useState<number[]>([]),
+    [power, setPower] = useState(-1),
+    [effect, fx] = useState(""),
+    [result, end] = useState(""),
+    [hint, setHint] = useState<number[]>([]),
+    [epoch, bump] = useState(0);
+  const drag = useRef([0, 0]);
+  const goal = 600 + level * 27 + (level % 10) * 40,
+    reward = 2 + Math.floor(level / 30),
+    active = !paused && !covered && !result;
+  const focus = (level - 1) % (level < 6 ? 5 : 6);
+  const play = (s: string) => {
+    if (p.sound) sound(s);
+  };
+  useEffect(() => {
+    if (!active) return;
+    if (count) {
+      play("click");
+      const t = setTimeout(() => countTo(count - 1), 850);
+      return () => clearTimeout(t);
+    }
+    const t = setInterval(() => setTime((t) => Math.max(0, t - 1)), 1000);
+    return () => clearInterval(t);
+  }, [active, count]);
+  useEffect(() => {
+    if (!time && !busy && !result) end("loss");
+  }, [time, busy, result]);
+  useEffect(() => {
+    setHint([]);
+    if (!active || busy || count) return;
+    const t = setTimeout(() => setHint(move(board)), 6500);
+    return () => clearTimeout(t);
+  }, [board, busy, active, count, selected]);
+  useEffect(() => {
+    if (result !== "win") return;
+    play("win");
+    if (!p.effects) return;
+    let i = 0;
+    const t = setInterval(() => {
+      confetti({
+        particleCount: 65,
+        startVelocity: 30,
+        spread: 360,
+        origin: {
+          x: 0.13 + Math.random() * 0.74,
+          y: 0.1 + Math.random() * 0.48,
+        },
+        ticks: 110,
+      });
+      if (++i === 9) clearInterval(t);
+    }, 270);
+    return () => clearInterval(t);
+  }, [result]);
+  function win(skip = false) {
+    update((a) => ({
+      ...a,
+      level: Math.max(a.level, Math.min(100, level + 1)),
+      coins: a.coins + (skip ? 0 : reward),
+      won: skip || a.won.includes(level) ? a.won : [...a.won, level],
+      day: { ...a.day, wins: a.day.wins + (skip ? 0 : 1) },
+    }));
+    end(skip ? "skip" : "win");
+  }
+  async function resolve(a: number[], hits: number[], extra = 0, source = -1) {
+    lock(true);
+    select(-1);
+    let combo = 0,
+      total = extra;
+    while (hits.length) {
+      combo++;
+      mark(hits);
+      const points =
+        (hits.length + hits.filter((i) => a[i] === focus).length) *
+        10 *
+        Math.min(4, combo);
+      total += points;
+      fx(combo > 1 ? `مذهل! × ${combo}  +${points}` : `+${points}`);
+      play(combo === 1 && source >= 0 ? "power" : "match");
+      await sleep(source >= 0 && combo === 1 ? 550 : 270);
+      mark([]);
+      a = fall(a, hits, level);
+      setBoard(a);
+      bump((e) => e + 1);
+      setScore(score + total);
+      await sleep(240);
+      hits = lines(a);
+    }
+    setScore(score + total);
+    update((a) => ({ ...a, day: { ...a.day, points: a.day.points + total } }));
+    if (score + total >= goal) win();
+    else if (!move(a).length) {
+      fx("خلط الجواهر");
+      await sleep(500);
+      setBoard(fresh(level));
+    }
+    fx("");
+    lock(false);
+  }
+  async function tap(j: number, i = selected) {
+    if (busy || !active || count || !time) return;
+    if (
+      i < 0 ||
+      Math.abs((i % 7) - (j % 7)) +
+        Math.abs(Math.floor(i / 7) - Math.floor(j / 7)) !==
+        1
+    ) {
+      select(i === j ? -1 : j);
+      play("click");
+      return;
+    }
+    select(-1);
+    lock(true);
+    const b = swap(board, i, j);
+    setBoard(b);
+    await sleep(145);
+    const h = lines(b);
+    if (h.length) void resolve(b, h);
+    else {
+      setBoard(board);
+      lock(false);
+    }
+  }
+  function use(item: number) {
+    if (busy || count || !active || !time) return;
+    const id = item % 15,
+      tier = Math.floor(item / 15);
+    if (!p.inventory[item]) {
+      shop();
+      return;
+    }
+    update((a) => ({
+      ...a,
+      day: { ...a.day, uses: a.day.uses + 1 },
+      inventory: a.inventory.map(
+        (v, i) =>
+          v -
+          (i === item ? 1 : 0) +
+          (tier && id === 3 && i === bonusIds[tier] ? 1 : 0),
+      ),
+    }));
+    play("power");
+    setPower(id);
+    const pos = selected < 0 ? 24 : selected;
+    select(-1);
+    if (id === 3) {
+      win(true);
+      return;
+    }
+    const sec = (tier === 1 ? 10 : 0) + (id === 2 ? 15 : id === 5 ? 30 : 0);
+    if (sec) setTime((t) => t + sec);
+    let extra = (id === 13 ? 500 : 0) + (tier === 2 ? 150 : 0);
+    const hits = board.flatMap((v, i) => {
+      const x = Math.abs((i % 7) - (pos % 7)),
+        y = Math.abs(Math.floor(i / 7) - Math.floor(pos / 7));
+      const main =
+        id === 0
+          ? !y
+          : id === 1
+            ? Math.max(x, y) <= 1
+            : id === 4
+              ? !x
+              : id === 11
+                ? !x || !y
+                : id === 12
+                  ? Math.max(x, y) <= 2
+                  : id === 14 || v === [1, 0, 2, 3, 4][id - 6];
+      const dx = Math.abs((i % 7) - 3),
+        dy = Math.abs(Math.floor(i / 7) - 3);
+      const bonus = [
+        false,
+        false,
+        false,
+        dx === 3 && dy === 3,
+        dx === dy,
+        Math.max(dx, dy) <= 1,
+        Math.max(dx, dy) === 3,
+        dy === 3,
+        dx === 3,
+        v === 0 || v === 2,
+      ][tier];
+      if (main && bonus) extra += 10;
+      return main || bonus ? [i] : [];
+    });
+    if (!hits.length) {
+      fx([sec ? `+${sec} ثانية` : "", extra ? `+${extra} نقطة` : ""].join(" "));
+      setTimeout(() => fx(""), 850);
+      if (extra) {
+        setScore(score + extra);
+        update((a) => ({
+          ...a,
+          day: { ...a.day, points: a.day.points + extra },
+        }));
+        if (score + extra >= goal) win();
+      }
+      return;
+    }
+    void resolve(board, hits, extra, id);
+  }
+  return (
+    <main className="round screen">
+      <section className="game pop">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            className="orb"
+            disabled={busy || !!count}
+            onClick={() => pause(true)}
+            aria-label="إيقاف"
+          >
+            <Pause fill="white" />
+          </button>
+          <div>
+            {worlds[Math.floor((level - 1) / 10)]} • {level}
+          </div>
+          <span className="focusGem">
+            <Icon id={8 + focus} />
+            ×2
+          </span>
+          <strong className={time < 15 ? "urgent" : ""}>{time} ث</strong>
+        </div>
+        <div className="meter">
+          <div style={{ width: Math.min(100, (score / goal) * 100) + "%" }} />
+          <span dir="ltr">
+            {score} / {goal}
+          </span>
+        </div>
+        <div
+          className={`board shape${level % 4}`}
+          dir="ltr"
+          style={{ borderColor: `hsl(${level * 31},90%,74%)` }}
+        >
+          {board.map((v, i) => (
+            <button
+              key={i}
+              aria-label={`جوهرة ${v + 1}`}
+              className={`${selected === i ? "selected" : ""} ${hint.includes(i) ? "hint" : ""}`}
+              onPointerDown={(e) => {
+                drag.current = [e.clientX, e.clientY];
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerUp={(e) => {
+                const x = e.clientX - drag.current[0],
+                  y = e.clientY - drag.current[1];
+                if (Math.max(Math.abs(x), Math.abs(y)) < 14) void tap(i);
+                else {
+                  const j =
+                    i +
+                    (Math.abs(x) > Math.abs(y)
+                      ? Math.sign(x)
+                      : 7 * Math.sign(y));
+                  if (j >= 0 && j < 49) void tap(j, i);
+                }
+              }}
+              onClick={(e) => {
+                if (!e.detail) void tap(i);
+              }}
+            >
+              <div key={epoch} className={hit.includes(i) ? "burst" : "drop"}>
+                <Icon id={8 + v} />
+              </div>
+            </button>
+          ))}
+          {effect && (
+            <b className="floating" key={effect}>
+              {effect}
+            </b>
+          )}
+          {hit.length > 0 && (power === 0 || power === 11) && (
+            <div
+              className="rocket"
+              style={{
+                top: `${(Math.floor(hit[Math.floor(hit.length / 2)] / 7) * 100) / 7}%`,
+              }}
+            >
+              <Icon id={5} />
+            </div>
+          )}
+        </div>
+        <div className="boosts">
+          {powers.map(
+            ([label, , img], i) =>
+              (i < 3 || p.inventory[i] > 0) && (
+                <button
+                  key={label}
+                  title={label}
+                  aria-label={label}
+                  onClick={() => {
+                    use(i);
+                    setTimeout(() => setPower(-1), 650);
+                  }}
+                >
+                  <Icon id={img} />
+                  {i >= 15 && (
+                    <div className="mode">
+                      <Icon id={modes[Math.floor(i / 15)][2]} />
+                    </div>
+                  )}
+                  <small>{p.inventory[i] || "+"}</small>
+                </button>
+              ),
+          )}
+          <button onClick={shop} disabled={busy || !!count} aria-label="المتجر">
+            <ShoppingBag />
+          </button>
+        </div>
+      </section>
+      {!!count && (
+        <div className="veil">
+          <div key={count} className="count">
+            {count}
+          </div>
+        </div>
+      )}
+      {(paused || result) && (
+        <div className="veil">
+          {result === "win" &&
+            p.effects &&
+            range(22).map((i) => (
+              <i
+                key={i}
+                className="bubble"
+                style={{
+                  left: i * 4.6 + "%",
+                  animationDelay: Math.random() * 2 + "s",
+                }}
+              />
+            ))}
+          <section className="panel pop compact">
+            <Icon id={paused ? 15 : result === "loss" ? 7 : 14} />
+            <h2>
+              {paused
+                ? "استراحة"
+                : result === "loss"
+                  ? "انتهى الوقت"
+                  : result === "skip"
+                    ? "تم تخطي المستوى"
+                    : level === 100
+                      ? "أنت بطل المملكة!"
+                      : "فوز رائع!"}
+            </h2>
+            <p>
+              المستوى {level} • {score} نقطة
+            </p>
+            {result === "win" && (
+              <div className="reward">
+                <Icon id={4} /> +{reward}
+                {p.effects &&
+                  range(9).map((i) => (
+                    <span
+                      key={i}
+                      style={{
+                        left: 4 + 11 * i + "%",
+                        animationDelay: i * 0.17 + "s",
+                      }}
+                    >
+                      <Icon id={4} />
+                    </span>
+                  ))}
+              </div>
+            )}
+            <button
+              className="action green"
+              onClick={() =>
+                paused
+                  ? pause(false)
+                  : go(result === "loss" || level === 100 ? level : level + 1)
+              }
+            >
+              {paused ? (
+                <>
+                  <Play />
+                  متابعة
+                </>
+              ) : result === "loss" || level === 100 ? (
+                "العب مجددًا"
+              ) : (
+                <>
+                  المستوى التالي <ArrowLeft />
+                </>
+              )}
+            </button>
+            {paused && (
+              <button className="plain" onClick={settings}>
+                <Settings /> الإعدادات والموسيقى
+              </button>
+            )}
+            <button className="action violet" onClick={exit}>
+              <House /> الرئيسية
+            </button>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}

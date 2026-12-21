@@ -1,0 +1,199 @@
+export const base = [
+  ["صاروخ", "يمسح صفًا كاملًا", 5, 75],
+  ["قنبلة", "تفجّر مساحة ٣ × ٣", 6, 90],
+  ["وقت إضافي", "يضيف ١٥ ثانية", 7, 65],
+  ["تخطي المستوى", "يفتح المستوى التالي دون مكافأة", 15, 380],
+  ["البرق", "يمسح عمودًا كاملًا", 16, 80],
+  ["قلب الزمن", "يضيف ٣٠ ثانية", 17, 120],
+  ["مطر الماس", "يجمع كل الماسات الزرقاء", 9, 130],
+  ["وهج الياقوت", "يجمع كل الياقوت الأحمر", 8, 130],
+  ["عاصفة النجوم", "تجمع كل النجوم", 10, 130],
+  ["القوة البنفسجية", "تجمع كل الجواهر البنفسجية", 11, 130],
+  ["نبض الحب", "يجمع القلوب", 12, 130],
+  ["الصاروخ المزدوج", "يمسح صفًا وعمودًا", 18, 190],
+  ["الانفجار الكبير", "يفجّر مساحة ٥ × ٥", 19, 250],
+  ["الكنز الملكي", "يضيف ٥٠٠ نقطة", 20, 155],
+  ["المعجزة", "تجمع كل الجواهر على اللوحة", 21, 480],
+] as const;
+export const modes = [
+  ["الأساسية", "", 0],
+  ["الجليد", "١٠ ثوانٍ إضافية", 22],
+  ["النجوم", "١٥٠ نقطة إضافية", 10],
+  ["المغناطيس", "جمع الزوايا الأربع", 23],
+  ["التاج", "جمع القطرين", 24],
+  ["اللهب", "جمع المربع الأوسط", 25],
+  ["الإكسير", "جمع الإطار الخارجي", 26],
+  ["الإعصار", "جمع أول وآخر صف", 27],
+  ["الأجنحة", "جمع أول وآخر عمود", 28],
+  ["الشمس", "جمع كل الجواهر الذهبية والحمراء", 30],
+] as const;
+export const bonusIds = [0, 2, 13, 1, 4, 11, 12, 7, 9, 14];
+export const powers = modes.flatMap(([mode, extra], tier) =>
+  base.map(
+    ([name, desc, img, cost], id) =>
+      [
+        name + (tier ? " • " + mode : ""),
+        desc +
+          (tier
+            ? " + " + (id === 3 ? "هدية: " + base[bonusIds[tier]][0] : extra)
+            : ""),
+        img,
+        cost + 35 * tier,
+      ] as const,
+  ),
+);
+export const worlds = [
+  "وادي الزمرد",
+  "نهر الماس",
+  "غابة القلوب",
+  "قمم الياقوت",
+  "قصر النجوم",
+  "جزيرة الذهب",
+  "كهف البلور",
+  "بحيرة القمر",
+  "حديقة السحر",
+  "عرش المملكة",
+];
+export const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+export function lines(a: number[]) {
+  const hit = new Set<number>();
+  for (let i = 0; i < 49; i++)
+    for (const d of [1, 7])
+      if (
+        (d === 7 || i % 7 < 5) &&
+        a[i] === a[i + d] &&
+        a[i] === a[i + d * 2]
+      ) {
+        hit.add(i);
+        hit.add(i + d);
+        hit.add(i + d * 2);
+      }
+  return [...hit];
+}
+export function swap(a: number[], i: number, j: number) {
+  const b = a.slice();
+  b[i] = a[j];
+  b[j] = a[i];
+  return b;
+}
+export function move(a: number[]) {
+  for (let i = 0; i < 49; i++)
+    for (const d of [1, 7])
+      if (
+        i + d < 49 &&
+        (d === 7 || i % 7 < 6) &&
+        lines(swap(a, i, i + d)).length
+      )
+        return [i, i + d];
+  return [];
+}
+export function gem(level: number) {
+  return Math.floor(Math.random() * (level < 6 ? 5 : 6));
+}
+export function fresh(level: number) {
+  let a: number[];
+  do {
+    a = [];
+    for (let i = 0; i < 49; i++) {
+      let v = gem(level);
+      while (
+        (i % 7 >= 2 && a[i - 1] === v && a[i - 2] === v) ||
+        (i >= 14 && a[i - 7] === v && a[i - 14] === v)
+      )
+        v = gem(level);
+      a.push(v);
+    }
+  } while (!move(a).length);
+  return a;
+}
+export function fall(a: number[], hit: number[], level: number) {
+  const b = a.slice();
+  for (let x = 0; x < 7; x++) {
+    const col = a.filter((_, i) => i % 7 === x && !hit.includes(i));
+    for (let y = 6; y >= 0; y--) b[x + y * 7] = col.pop() ?? gem(level);
+  }
+  return b;
+}
+let ac: AudioContext | undefined;
+export function sound(kind = "click") {
+  if (!window.AudioContext) return;
+  const c = (ac ??= new AudioContext());
+  void c.resume();
+  const win = kind === "win";
+  const notes = win
+    ? [523, 659, 784, 1047, 784, 1047, 1318]
+    : kind === "match"
+      ? [660, 880, 1100]
+      : kind === "power"
+        ? [262, 392, 523, 784, 1047]
+        : [550];
+  notes.forEach((hz, i) => {
+    const o = c.createOscillator(),
+      g = c.createGain(),
+      t = c.currentTime + i * (win ? 0.14 : 0.065);
+    o.frequency.value = hz;
+    o.type = "sine";
+    o.connect(g);
+    g.connect(c.destination);
+    g.gain.setValueAtTime(0.09, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    o.start(t);
+    o.stop(t + 0.3);
+  });
+  if (win) {
+    const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate),
+      data = b.getChannelData(0);
+    for (let j = 0; j < 320; j++) {
+      const p = Math.floor(Math.random() * data.length);
+      for (let k = 0; k < 3400 && p + k < data.length; k++)
+        data[p + k] +=
+          (Math.random() - 0.5) *
+          0.08 *
+          Math.exp(-k / 700) *
+          (1 - p / data.length);
+    }
+    const s = c.createBufferSource();
+    s.buffer = b;
+    s.connect(c.destination);
+    s.start();
+  }
+}
+export const today = () => new Date().toLocaleDateString("sv-SE");
+export const daily = () => ({
+  date: today(),
+  gift: false,
+  wins: 0,
+  points: 0,
+  uses: 0,
+  claimed: [] as number[],
+});
+export const initial = {
+  name: "",
+  face: "/a0.webp",
+  coins: 0,
+  level: 1,
+  won: [] as number[],
+  sound: true,
+  music: false,
+  inventory: powers.map((_, i) => (i < 3 ? 1 : 0)) as number[],
+  day: daily(),
+  used: [] as string[],
+  effects: true,
+};
+export type Player = typeof initial;
+export function load(): Player {
+  try {
+    const p = {
+      ...initial,
+      ...JSON.parse(localStorage.getItem("kingdom") || "{}"),
+    };
+    return { ...p, inventory: powers.map((_, i) => p.inventory[i] ?? 0) };
+  } catch {
+    return initial;
+  }
+}
+export function voucher(text: string) {
+  let sum = 781;
+  for (const c of text) sum = (sum * 31 + c.charCodeAt(0)) % 98765431;
+  return btoa(text + "." + sum).replace(/=/g, "");
+}
