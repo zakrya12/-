@@ -17,20 +17,11 @@ for (const [density, size] of Object.entries(sizes)) {
 const drawable = path.join(androidRes, "drawable");
 fs.mkdirSync(drawable, { recursive: true });
 await sharp(svg).resize(432, 432).png().toFile(path.join(drawable, "ic_launcher_foreground.png"));
-const values = path.join(androidRes, "values");
-fs.mkdirSync(values, { recursive: true });
-await fs.promises.writeFile(
-  path.join(values, "ic_launcher_colors.xml"),
-  `<?xml version="1.0" encoding="utf-8"?>
-<resources>
-  <color name="ic_launcher_background">#0877D9</color>
-</resources>`
-);
 const anydpi = path.join(androidRes, "mipmap-anydpi-v26");
 fs.mkdirSync(anydpi, { recursive: true });
 const adaptive = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-  <background android:drawable="@color/ic_launcher_background"/>
+  <background android:drawable="@android:color/black"/>
   <foreground android:drawable="@drawable/ic_launcher_foreground"/>
 </adaptive-icon>`;
 await fs.promises.writeFile(path.join(anydpi, "ic_launcher.xml"), adaptive);
