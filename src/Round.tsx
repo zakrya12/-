@@ -45,10 +45,11 @@ export default function Round({
   shop: () => void;
   covered: boolean;
 }) {
+  const hasFeature=(feature:string)=>p.grants.some(g=>g.features.includes(feature)&&g.expiresAt>Date.now()&&(g.level===0||g.level===level));
   const [board, setBoard] = useState(() => fresh(level)),
     [selected, select] = useState(-1),
     [score, setScore] = useState(0),
-    [time, setTime] = useState(90 - (level % 10) * 2),
+    [time, setTime] = useState(90 - (level % 10) * 2 + (hasFeature("extraTime15")?15:0) + (hasFeature("extraTime30")?30:0) + (hasFeature("challengeMode")?-15:0) + (hasFeature("hardMode")?-25:0) + (hasFeature("relaxedMode")?30:0)),
     [count, countTo] = useState(3),
     [paused, pause] = useState(false),
     [busy, lock] = useState(false),
@@ -58,10 +59,11 @@ export default function Round({
     [result, end] = useState(""),
     [hint, setHint] = useState<number[]>([]),
     [epoch, bump] = useState(0),
-    [voiceLine, setVoiceLine] = useState("");
+    [voiceLine, setVoiceLine] = useState(""),
+    [extraLifeUsed, setExtraLifeUsed] = useState(false);
   const drag = useRef([0, 0]);
-  const goal = 600 + level * 27 + (level % 10) * 40,
-    reward = 2 + Math.floor(level / 30),
+  const goal = Math.round((600 + level * 27 + (level % 10) * 40) * (hasFeature("hardMode")?1.25:hasFeature("relaxedMode")?0.8:1)),
+    reward = (2 + Math.floor(level / 30)) * (hasFeature("doubleCoins")?2:1) + (hasFeature("bonusCoins")?5:0) + (hasFeature("coinMagnet")?2:0),
     active = !paused && !covered && !result;
   const focus = (level - 1) % (level < 6 ? 5 : 6);
   const play = (s: string) => {
@@ -78,17 +80,20 @@ export default function Round({
     return () => clearInterval(t);
   }, [active, count]);
   useEffect(() => {
-    if (!time && !busy && !result) end("loss");
-  }, [time, busy, result]);
+    if (!time && !busy && !result) {
+      if (hasFeature("extraLives") && !extraLifeUsed) { setExtraLifeUsed(true); setTime(30); fx("فرصة نجاة إضافية +٣٠ ثانية"); }
+      else end("loss");
+    }
+  }, [time, busy, result, extraLifeUsed]);
   useEffect(() => {
     setHint([]);
     if (!active || busy || count) return;
-    const t = setTimeout(() => setHint(move(board)), 6500);
+    const t = setTimeout(() => setHint(move(board)), hasFeature("instantHint")?900:hasFeature("autoHint")?3000:6500);
     return () => clearTimeout(t);
   }, [board, busy, active, count, selected]);
   useEffect(() => {
     if (result !== "win") return;
-    const grant = p.voiceTextsEnabled && p.grants.find(g => g.features.includes("voiceTexts") && g.expiresAt > Date.now() && (g.level === 0 || g.level === level));
+    const grant = p.voiceTextsEnabled && hasFeature("voiceTexts");
     if (grant) {
       const lines = ["أحسنت! إنجاز رائع، واصل يا بطل!", "ممتاز! لقد تجاوزت هذا المستوى بنجاح!", "بطل المملكة! مهارتك تتحسن في كل مرحلة!", "رائع جدًا! استمر، فالمستوى القادم بانتظارك!"];
       const line = lines[(level - 1) % lines.length];
@@ -102,7 +107,7 @@ export default function Round({
       }
     } else setVoiceLine("");
     play("win");
-    if (!p.effects) return;
+    if (!p.effects && !hasFeature("victoryEffects")) return;
     let i = 0;
     const t = setInterval(() => {
       confetti({
@@ -140,7 +145,7 @@ export default function Round({
       const points =
         (hits.length + hits.filter((i) => a[i] === focus).length) *
         10 *
-        Math.min(4, combo);
+        Math.min(hasFeature("comboBoost")?6:4, combo) * (hasFeature("tripleScore")?3:hasFeature("doubleScore")?2:1);
       total += points;
       fx(combo > 1 ? `مذهل! × ${combo}  +${points}` : `+${points}`);
       play(combo === 1 && source >= 0 ? "power" : "match");
@@ -202,7 +207,7 @@ export default function Round({
       inventory: a.inventory.map(
         (v, i) =>
           v -
-          (i === item ? 1 : 0) +
+          (i === item && !hasFeature("doublePower") ? 1 : 0) +
           (tier && id === 3 && i === bonusIds[tier] ? 1 : 0),
       ),
     }));
@@ -447,6 +452,14 @@ export default function Round({
                 </>
               )}
             </button>
+            {result === "loss" && hasFeature("freeRetry") && (
+              <button className="action violet" onClick={() => { setTime(45); setExtraLifeUsed(true); end(""); }}>
+                محاولة إضافية
+              </button>
+            )}
+            {(paused || result === "loss") && hasFeature("freeSkip") && (
+              <button className="action violet" onClick={() => win(true)}>تخطي هذا المستوى مجانًا</button>
+            )}
             {paused && (
               <button className="plain" onClick={settings}>
                 <Settings /> الإعدادات والموسيقى
