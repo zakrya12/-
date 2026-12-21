@@ -94,7 +94,8 @@ export default function App() {
     [buy, confirm] = useState(-1),
     [leaders, setLeaders] = useState<Array<{display_name:string; avatar_url?:string|null; best_level:number; total_score:number}>>([]),
     [leaderState, setLeaderState] = useState<"idle"|"loading"|"live"|"offline">("idle"),
-    [adminKey, setAdminKey] = useState(""),
+    [coinAdminKey, setCoinAdminKey] = useState(""),
+    [featureAdminKey, setFeatureAdminKey] = useState(""),
     [adminDays, setAdminDays] = useState("7"),
     [adminLevel, setAdminLevel] = useState("0"),
     [adminFeatures, setAdminFeatures] = useState<string[]>(["photoTheme","voiceTexts"]),
@@ -244,15 +245,17 @@ export default function App() {
     } catch(e){toast(e instanceof Error?e.message:"تعذر تفعيل الرمز");}
   }
   async function createFeatureCode() {
-    if(!adminKey.trim())return toast("أدخل مفتاح الإدارة");
+    const selectedKey = adminCodeType === "coin_topup" ? coinAdminKey : featureAdminKey;
+    if(!selectedKey.trim())return toast(adminCodeType==="coin_topup"?"أدخل مفتاح شحن العملات":"أدخل مفتاح المميزات");
     if(adminCodeType==="feature_bundle"&&!adminFeatures.length)return toast("اختر ميزة واحدة على الأقل");
     try {
-      const data=await kingdomApi({action:"admin_create_code",code_type:adminCodeType,coin_amount:Number(adminCoins),features:adminFeatures,level:Number(adminLevel),duration_days:Number(adminDays)},adminKey);
+      const data=await kingdomApi({action:"admin_create_code",code_type:adminCodeType,coin_amount:Number(adminCoins),features:adminFeatures,level:Number(adminLevel),duration_days:Number(adminDays)},selectedKey);
       setGeneratedCode(data.code);toast(adminCodeType==="coin_topup"?"تم إنشاء كود شحن العملات":"تم إنشاء كود المميزات");
     } catch(e){toast(e instanceof Error?e.message:"تعذر إنشاء الرمز");}
   }
   async function saveGameSettings(patch:Record<string,unknown>) {
-    if(!adminKey.trim())return toast("أدخل مفتاح الإدارة أولًا");
+    const selectedKey = featureAdminKey || coinAdminKey;
+    if(!selectedKey.trim())return toast("أدخل أحد مفتاحي الإدارة أولًا");
     try{await kingdomApi({action:"admin_settings",...patch},adminKey);setGameSettings(v=>({...v,...patch}) as typeof v);toast("تم حفظ إعدادات التحكم");}
     catch(e){toast(e instanceof Error?e.message:"تعذر حفظ الإعدادات");}
   }
@@ -646,7 +649,10 @@ export default function App() {
         <div className="demo"><Lock /></div>
         <h3>لوحة تحكم المملكة</h3>
         <p>أدخل مفتاح الإدارة لتوليد الأكواد والتحكم بإعدادات اللعبة. لا تشارك المفتاح مع اللاعبين.</p>
-        <input type="password" dir="ltr" placeholder="مفتاح الإدارة" value={adminKey} onChange={e=>setAdminKey(e.target.value)} />
+        <div className="admin-key-fields">
+          <label className="row">مفتاح شحن العملات<input type="password" dir="ltr" placeholder="أدخل مفتاح الشحن" value={coinAdminKey} onChange={e=>setCoinAdminKey(e.target.value)} autoComplete="off" /></label>
+          <label className="row">مفتاح تفعيل المميزات<input type="password" dir="ltr" placeholder="أدخل مفتاح المميزات" value={featureAdminKey} onChange={e=>setFeatureAdminKey(e.target.value)} autoComplete="off" /></label>
+        </div>
         <h3>توليد الأكواد</h3>
         <div className="tabs">
           <button className={adminCodeType==="coin_topup"?"on":""} onClick={()=>{setAdminCodeType("coin_topup");setGeneratedCode("");}}>كود شحن العملات</button>
