@@ -88,7 +88,7 @@ export default function Round({
   }, [board, busy, active, count, selected]);
   useEffect(() => {
     if (result !== "win") return;
-    const grant = p.grants.find(g => g.features.includes("voiceTexts") && g.expiresAt > Date.now() && (g.level === 0 || g.level === level));
+    const grant = p.voiceTextsEnabled && p.grants.find(g => g.features.includes("voiceTexts") && g.expiresAt > Date.now() && (g.level === 0 || g.level === level));
     if (grant) {
       const lines = ["أحسنت! إنجاز رائع، واصل يا بطل!", "ممتاز! لقد تجاوزت هذا المستوى بنجاح!", "بطل المملكة! مهارتك تتحسن في كل مرحلة!", "رائع جدًا! استمر، فالمستوى القادم بانتظارك!"];
       const line = lines[(level - 1) % lines.length];
