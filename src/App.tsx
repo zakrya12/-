@@ -440,7 +440,7 @@ export default function App() {
             )}
             {i % 10 === 0 && (
               <h3>
-                <Icon id={8 + ((i / 10) % 7)} />
+                <Icon id={8 + i / 10} />
                 {worlds[i / 10]}
               </h3>
             )}
