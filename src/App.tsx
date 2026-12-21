@@ -91,7 +91,9 @@ export default function App() {
     [adminDays, setAdminDays] = useState("7"),
     [adminLevel, setAdminLevel] = useState("0"),
     [adminFeatures, setAdminFeatures] = useState<string[]>(["photoTheme","voiceTexts"]),
-    [generatedCode, setGeneratedCode] = useState("");
+    [generatedCode, setGeneratedCode] = useState(""),
+    [activationNotice, setActivationNotice] = useState<any>(null),
+    [clockNow, setClockNow] = useState(Date.now());
   const timer = useRef(0),
     clicks = useRef(0),
     audio = useRef<HTMLAudioElement>(null);
@@ -107,6 +109,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("kingdom", JSON.stringify(p));
   }, [p]);
+  useEffect(() => {
+    const interval = window.setInterval(() => setClockNow(Date.now()), 30000);
+    return () => window.clearInterval(interval);
+  }, []);
   useEffect(() => {
     function refresh() {
       setP((a) => (a.day.date === today() ? a : { ...a, day: daily() }));
@@ -217,8 +223,9 @@ export default function App() {
       const labels: Record<string,string> = { photoTheme: "ثيم صورتك الشخصية", voiceTexts: "العبارات الصوتية والتشجيعية", music: "رفع الموسيقى", specialTheme: "الثيمات الخاصة" };
       const detail = grant.features.map((f:string) => labels[f] || f).join("، ");
       const until = new Date(grant.expiresAt).toLocaleString("ar-SA");
+      setActivationNotice({ grant, detail, until });
       setCode("");
-      toast("🎉 تم تفعيل: " + detail + " • حتى " + until);
+      toast("🎉 تم تفعيل المميزات بنجاح");
       showTab(0);
     } catch (e) { toast(e instanceof Error ? e.message : "تعذر تفعيل الرمز"); }
   }
@@ -554,7 +561,7 @@ export default function App() {
         ) : <div className="notice"><Lock /> ميزة ثيم الصورة مقفلة لهذا المستوى. اطلب من الإدارة منحها لك.</div>}
         {p.photoTheme && <div className="row"><img className="theme-preview" src={p.photoTheme} alt="معاينة ثيم الصورة" /><button className="mini" onClick={() => change({ photoTheme: "" })}>إزالة الصورة</button></div>}
         <h3>المميزات الممنوحة</h3>
-        {p.grants.filter(g => g.expiresAt > Date.now()).length ? p.grants.filter(g => g.expiresAt > Date.now()).map((g,i) => <div className="row" key={g.codeId || i}><div><b>{g.features.map(f => ({photoTheme:"ثيم الصورة",voiceTexts:"النصوص الصوتية",music:"الموسيقى",specialTheme:"الثيم الخاص"} as Record<string,string>)[f] || f).join(" • ")}</b><small>{g.level ? `المستوى ${g.level}` : "جميع المستويات"} · ينتهي {new Date(g.expiresAt).toLocaleString("ar-SA")}</small><small>المتبقي: {Math.max(0,Math.ceil((g.expiresAt-Date.now())/86400000))} يوم</small></div><span>مفعّلة</span></div>) : <p>لا توجد مميزات مؤقتة مفعّلة حاليًا.</p>}
+        {p.grants.filter(g => g.expiresAt > Date.now()).length ? p.grants.filter(g => g.expiresAt > Date.now()).map((g,i) => <div className="row" key={g.codeId || i}><div><b>{g.features.map(f => ({photoTheme:"ثيم الصورة",voiceTexts:"النصوص الصوتية",music:"الموسيقى",specialTheme:"الثيم الخاص"} as Record<string,string>)[f] || f).join(" • ")}</b><small>{g.level ? `المستوى ${g.level}` : "جميع المستويات"} · ينتهي {new Date(g.expiresAt).toLocaleString("ar-SA")}</small><small>المتبقي: {Math.floor(Math.max(0,g.expiresAt-clockNow)/86400000)} يوم و{Math.floor((Math.max(0,g.expiresAt-clockNow)%86400000)/3600000)} ساعة و{Math.floor((Math.max(0,g.expiresAt-clockNow)%3600000)/60000)} دقيقة</small></div><span>مفعّلة</span></div>) : <p>لا توجد مميزات مؤقتة مفعّلة حاليًا.</p>}
         {p.music ? (
           <>
             <label className="row">
@@ -821,6 +828,20 @@ export default function App() {
       {msg && (
         <div key={msg} className="toast pop">
           {msg}
+        </div>
+      )}
+      {activationNotice && (
+        <div className="veil grant-veil">
+          <section className="panel pop grant-card">
+            <div className="demo"><Check /></div>
+            <h2>مبروك! تم تفعيل مميزاتك</h2>
+            <p>تم إضافة المميزات التالية إلى حسابك على هذا الجهاز:</p>
+            <div className="row"><b>{activationNotice.detail}</b></div>
+            <div className="row"><span>النطاق</span><b>{activationNotice.grant.level ? "المستوى " + activationNotice.grant.level : "جميع المستويات"}</b></div>
+            <div className="row"><span>تاريخ الانتهاء</span><b>{activationNotice.until}</b></div>
+            <div className="row"><span>مدة الصلاحية</span><b>{Math.max(1,Math.ceil((activationNotice.grant.expiresAt-activationNotice.grant.issuedAt)/86400000))} يوم</b></div>
+            <button className="action green" onClick={() => setActivationNotice(null)}>رائع، لنبدأ!</button>
+          </section>
         </div>
       )}
     </div>
