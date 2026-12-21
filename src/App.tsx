@@ -373,6 +373,7 @@ export default function App() {
       <>
         {!p.name && <p>أهلًا بك في مملكة الجواهر! اختر اسمك وصورتك</p>}
         <img className={`portrait ${hasFeature("profileFrame")?"premium-frame":""}`} src={face} alt="صورة اللاعب" />
+        {hasFeature("avatarPack") && <p className="notice">👑 حزمة الشخصيات الملكية مفعّلة</p>}
         <div className="faces">
           {range(4).map((i) => (
             <button key={i} onClick={() => photo(`/a${i}.webp`)}>
@@ -765,7 +766,7 @@ export default function App() {
             <button className="playerButton" onClick={() => menu("profile")}>
               <img src={p.face} alt="" />
               <span>
-                {p.name || "لاعب جديد"}
+                {p.name || "لاعب جديد"} {hasFeature("vipBadge") && <small className="vip-badge">VIP</small>}
                 <small>المستوى {p.level}</small>
               </span>
             </button>
