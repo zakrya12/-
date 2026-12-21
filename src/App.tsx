@@ -35,6 +35,13 @@ import {
   themes,
 } from "./game";
 import Round, { Icon } from "./Round";
+const KINGDOM_API_URL = "https://qcaruxtvelvbbtcfxduo.supabase.co/functions/v1/kingdom-api";
+const KINGDOM_PUBLIC_KEY = "sb_publishable_sAf50i-nUMVjrvpTm19srg_a4C8H7ca";
+const featureCatalog: [string,string][] = [
+["photoTheme","ثيم صورة داخل المستوى"],["voiceTexts","العبارات الصوتية والتشجيعية"],["music","رفع الموسيقى"],["doubleCoins","مضاعفة عملات الفوز"],["bonusCoins","٥ عملات إضافية عند الفوز"],["extraTime15","١٥ ثانية إضافية"],["extraTime30","٣٠ ثانية إضافية"],["doubleScore","مضاعفة النقاط"],["tripleScore","ثلاثة أضعاف النقاط"],["autoHint","تلميح تلقائي أسرع"],["instantHint","تلميح فوري"],["freeRetry","محاولة إضافية"],["freeSkip","تخطي مستوى مجاني"],["startingBoosts","حزمة مساعدات بداية"],["doublePower","استخدام المساعدة دون استهلاك"],["discountShop","خصم ٥٠٪ في المتجر"],["themeEmerald","ثيم زمرد الغابة"],["themeIce","ثيم الماس الجليدي"],["themeRuby","ثيم الياقوت"],["themeGold","ثيم الشمس الذهبية"],["themeSpace","ثيم الفضاء"],["victoryEffects","مؤثرات الفوز المميزة"],["extraDailyGift","مكافأة يومية مضاعفة"],["doubleTaskRewards","مضاعفة مكافآت المهام"],["vipBadge","شارة VIP"],["profileFrame","إطار ملف شخصي"],["avatarPack","حزمة شخصيات إضافية"],["customTheme","خلفية مخصصة"],["unlockAllWorlds","فتح جميع العوالم"],["challengeMode","وضع التحدي"],["hardMode","الوضع الصعب"],["relaxedMode","الوضع الهادئ"],["extraLives","فرصة نجاة إضافية"],["comboBoost","مضاعف كومبو أعلى"],["coinMagnet","مكافأة عملات مغناطيسية"]
+];
+function kingdomPlayerId(){let id=localStorage.getItem("kingdom_player_id");if(!id){id=typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():"player-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem("kingdom_player_id",id);}return id;}
+async function kingdomApi(payload:Record<string,unknown>,adminKey=""){const response=await fetch(KINGDOM_API_URL,{method:"POST",headers:{apikey:KINGDOM_PUBLIC_KEY,"content-type":"application/json",...(adminKey?{"x-admin-key":adminKey}:{})},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.message||"تعذر تنفيذ الطلب");return data;}
 const titles: Record<string, string> = {
   profile: "ملف اللاعب",
   shop: "متجر المملكة",
@@ -91,6 +98,9 @@ export default function App() {
     [adminDays, setAdminDays] = useState("7"),
     [adminLevel, setAdminLevel] = useState("0"),
     [adminFeatures, setAdminFeatures] = useState<string[]>(["photoTheme","voiceTexts"]),
+    [adminCodeType, setAdminCodeType] = useState<"coin_topup"|"feature_bundle">("feature_bundle"),
+    [adminCoins, setAdminCoins] = useState("100"),
+    [gameSettings, setGameSettings] = useState({game_open:true,shop_open:true,levels_open:true,worlds_open:true,max_unlocked_level:100,locked_levels:[] as number[],locked_worlds:[] as number[],maintenance_message:"اللعبة متوقفة مؤقتًا للصيانة. نعود قريبًا!"}),
     [generatedCode, setGeneratedCode] = useState(""),
     [activationNotice, setActivationNotice] = useState<any>(null),
     [clockNow, setClockNow] = useState(Date.now());
@@ -109,6 +119,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("kingdom", JSON.stringify(p));
   }, [p]);
+  useEffect(() => {
+    fetch(KINGDOM_API_URL+"?action=config",{headers:{apikey:KINGDOM_PUBLIC_KEY}}).then(async r=>{if(!r.ok)throw new Error("config");return r.json();}).then(data=>{if(data.settings)setGameSettings(v=>({...v,...data.settings}));}).catch(()=>{});
+    kingdomApi({action:"player",player_id:kingdomPlayerId()}).then(data=>{const grants=(data.grants||[]).map((g:any,i:number)=>({codeId:"server-"+g.feature_key+"-"+i,features:[g.feature_key],level:Number(g.level||0),issuedAt:Date.now(),expiresAt:new Date(g.expires_at).getTime()}));if(grants.length)setP(a=>({...a,grants:[...a.grants.filter(x=>x.expiresAt>Date.now()),...grants]}));}).catch(()=>{});
+  },[]);
   useEffect(() => {
     const interval = window.setInterval(() => setClockNow(Date.now()), 30000);
     return () => window.clearInterval(interval);
@@ -137,6 +151,8 @@ export default function App() {
     return () => { active = false; controller.abort(); };
   }, [page]);
   function menu(s: string) {
+    if(s==="shop"&&!gameSettings.shop_open){toast("المتجر مغلق حاليًا من الإدارة");return;}
+    if(s==="maps"&&!gameSettings.levels_open){toast("خريطة المستويات مغلقة حاليًا");return;}
     open(s);
     confirm(-1);
     showTab(0);
@@ -158,6 +174,10 @@ export default function App() {
     return () => window.removeEventListener("keydown", handle);
   });
   function start(n: number, ready = false) {
+    if(!gameSettings.game_open){toast(gameSettings.maintenance_message||"اللعبة متوقفة للصيانة");return;}
+    const worldNo=Math.floor((n-1)/10)+1;
+    if(!gameSettings.levels_open||n>gameSettings.max_unlocked_level||gameSettings.locked_levels.includes(n)){toast("هذا المستوى مغلق من الإدارة");return;}
+    if((!gameSettings.worlds_open||gameSettings.locked_worlds.includes(worldNo))&&!hasFeature("unlockAllWorlds",n)){toast("هذا العالم مغلق حاليًا");return;}
     if (!p.name && !ready) {
       menu("profile");
       next(n);
