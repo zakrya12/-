@@ -196,6 +196,7 @@ export const initial = {
   grants: [] as FeatureGrant[],
   photoTheme: "",
   photoThemeLevel: 1,
+  voiceTextsEnabled: true,
 };
 export type Player = typeof initial;
 export function load(): Player {
