@@ -1,0 +1,30 @@
+{
+  "id": "/",
+  "name": "مملكة الجواهر",
+  "short_name": "مملكة الجواهر",
+  "description": "مغامرة ألغاز ومطابقة مليئة بالتحديات والمكافآت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "/logo.webp",
+      "sizes": "any",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}
