@@ -1208,3 +1208,15 @@ select {
 .grant-card .demo svg { width:64px; height:64px; color:#b7f65b; }
 .grant-card .row { gap:10px; }
 .grant-card .row b { overflow-wrap:anywhere; }
+
+
+.level-variant-0 .board { border-radius:22px; }
+.level-variant-1 .board { border-radius:8px 24px; }
+.level-variant-2 .board { border-radius:28px 8px 18px 8px; }
+.level-variant-3 .board { border-radius:8px 28px 8px 28px; }
+.level-variant-4 .board { border-radius:34px; }
+.level-variant-5 .board { border-radius:16px 38px; }
+.level-variant-6 .board { border-radius:50% 16px 50% 16px; }
+.level-variant-7 .board { border-radius:6px 22px 6px 22px; }
+.level-variant-8 .board { border-radius:38px 10px; }
+.level-variant-9 .board { border-radius:16px 16px 42px 42px; }
