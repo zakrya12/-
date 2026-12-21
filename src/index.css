@@ -1220,3 +1220,8 @@ select {
 .level-variant-7 .board { border-radius:6px 22px 6px 22px; }
 .level-variant-8 .board { border-radius:38px 10px; }
 .level-variant-9 .board { border-radius:16px 16px 42px 42px; }
+
+.admin-feature-list { max-height: 340px; overflow:auto; padding:6px; border:1px solid #ffffff22; border-radius:14px; }
+.admin-feature-list .row { min-height:42px; }
+.premium-frame { outline:4px solid #f6c84a; outline-offset:4px; box-shadow:0 0 22px #f6c84a88; }
+.vip-badge { display:inline-block; margin-inline-start:6px; padding:2px 7px; border-radius:8px; color:#241400; background:linear-gradient(135deg,#ffe78a,#d99719); font-weight:900; font-size:10px; }
