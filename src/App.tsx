@@ -32,6 +32,7 @@ import {
   sound,
   worlds,
   type Player,
+  themes,
 } from "./game";
 import Round, { Icon } from "./Round";
 const titles: Record<string, string> = {
@@ -85,7 +86,12 @@ export default function App() {
     [playing, setPlaying] = useState(false),
     [buy, confirm] = useState(-1),
     [leaders, setLeaders] = useState<Array<{display_name:string; avatar_url?:string|null; best_level:number; total_score:number}>>([]),
-    [leaderState, setLeaderState] = useState<"idle"|"loading"|"live"|"offline">("idle");
+    [leaderState, setLeaderState] = useState<"idle"|"loading"|"live"|"offline">("idle"),
+    [adminKey, setAdminKey] = useState(""),
+    [adminDays, setAdminDays] = useState("7"),
+    [adminLevel, setAdminLevel] = useState("0"),
+    [adminFeatures, setAdminFeatures] = useState<string[]>(["photoTheme","voiceTexts"]),
+    [generatedCode, setGeneratedCode] = useState("");
   const timer = useRef(0),
     clicks = useRef(0),
     audio = useRef<HTMLAudioElement>(null);
@@ -181,8 +187,36 @@ export default function App() {
     img.onerror = () => toast("تعذر قراءة الصورة");
     img.src = URL.createObjectURL(file);
   }
-  function redeem() {
-    toast("الشحن الآمن غير مفعّل بعد. لن نقبل رموزًا محلية قابلة للتزوير.");
+  function hasFeature(feature: string, atLevel = level || p.photoThemeLevel || 1) {
+    return p.grants.some((g) => g.features.includes(feature) && g.expiresAt > Date.now() && (g.level === 0 || g.level === atLevel));
+  }
+  async function redeem() {
+    const value = code.trim();
+    if (!value) return toast("أدخل رمز التفعيل");
+    try {
+      const response = await fetch("/api/features/redeem", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: value }) });
+      const data = await response.json();
+      if (!response.ok || !data.grant) throw new Error(data.message || "رمز غير صالح أو منتهي");
+      const grant = data.grant;
+      change({ grants: [...p.grants.filter((g) => g.codeId !== grant.codeId), grant], music: p.music || grant.features.includes("music") });
+      const labels: Record<string,string> = { photoTheme: "ثيم صورتك الشخصية", voiceTexts: "العبارات الصوتية والتشجيعية", music: "رفع الموسيقى", specialTheme: "الثيمات الخاصة" };
+      const detail = grant.features.map((f:string) => labels[f] || f).join("، ");
+      const until = new Date(grant.expiresAt).toLocaleString("ar-SA");
+      setCode("");
+      toast("🎉 تم تفعيل: " + detail + " • حتى " + until);
+      showTab(0);
+    } catch (e) { toast(e instanceof Error ? e.message : "تعذر تفعيل الرمز"); }
+  }
+  async function createFeatureCode() {
+    if (!adminKey.trim()) return toast("أدخل مفتاح الإدارة");
+    if (!adminFeatures.length) return toast("اختر ميزة واحدة على الأقل");
+    try {
+      const response = await fetch("/api/admin/codes", { method: "POST", headers: { "content-type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ features: adminFeatures, level: Number(adminLevel), days: Number(adminDays) }) });
+      const data = await response.json();
+      if (!response.ok || !data.code) throw new Error(data.message || "تعذر إنشاء الرمز");
+      setGeneratedCode(data.code);
+      toast("تم إنشاء رمز المميزات بنجاح");
+    } catch (e) { toast(e instanceof Error ? e.message : "تعذر الاتصال بالخادم"); }
   }
   function purchase() {
     const n = 1,
@@ -484,6 +518,28 @@ export default function App() {
         <button className="row" onClick={() => change({ effects: !p.effects })}>
           احتفالات الفوز <span>{p.effects ? "مفعّلة" : "متوقفة"}</span>
         </button>
+        <h3>اختر ثيمك المفضل</h3>
+        <p>10 ثيمات تغيّر ألوان واجهات اللعبة مع حفظ اختيارك تلقائيًا.</p>
+        <div className="theme-grid">
+          {themes.map((t) => (
+            <button key={t.id} className={`theme-choice ${p.theme === t.id ? "selected-theme" : ""}`} onClick={() => change({ theme: t.id })} style={{ background: `linear-gradient(145deg,${t.colors[0]},${t.colors[1]})` }}>
+              <span>✦</span><b>{t.name}</b>{p.theme === t.id && <Check />}
+            </button>
+          ))}
+        </div>
+        <h3>ثيم صورتك داخل المستوى</h3>
+        <p>هذه الميزة لا تعمل إلا إذا منحتك الإدارة صلاحيتها للمستوى المحدد.</p>
+        <select value={p.photoThemeLevel} onChange={(e) => change({ photoThemeLevel: Number(e.target.value) })}>
+          {range(100).map((i) => <option key={i+1} value={i+1}>المستوى {i+1}</option>)}
+        </select>
+        {hasFeature("photoTheme", p.photoThemeLevel) ? (
+          <label className="row photo-upload"><Upload /> اختر صورة الثيم للمستوى {p.photoThemeLevel}
+            <input hidden type="file" accept="image/*" onChange={(e) => picture(e.target.files?.[0])} />
+          </label>
+        ) : <div className="notice"><Lock /> ميزة ثيم الصورة مقفلة لهذا المستوى. اطلب من الإدارة منحها لك.</div>}
+        {p.photoTheme && <div className="row"><img className="theme-preview" src={p.photoTheme} alt="معاينة ثيم الصورة" /><button className="mini" onClick={() => change({ photoTheme: "" })}>إزالة الصورة</button></div>}
+        <h3>المميزات الممنوحة</h3>
+        {p.grants.filter(g => g.expiresAt > Date.now()).length ? p.grants.filter(g => g.expiresAt > Date.now()).map((g,i) => <div className="row" key={g.codeId || i}><div><b>{g.features.map(f => ({photoTheme:"ثيم الصورة",voiceTexts:"النصوص الصوتية",music:"الموسيقى",specialTheme:"الثيم الخاص"} as Record<string,string>)[f] || f).join(" • ")}</b><small>{g.level ? `المستوى ${g.level}` : "جميع المستويات"} · ينتهي {new Date(g.expiresAt).toLocaleString("ar-SA")}</small><small>المتبقي: {Math.max(0,Math.ceil((g.expiresAt-Date.now())/86400000))} يوم</small></div><span>مفعّلة</span></div>) : <p>لا توجد مميزات مؤقتة مفعّلة حاليًا.</p>}
         {p.music ? (
           <>
             <label className="row">
@@ -552,10 +608,16 @@ export default function App() {
     admin: (
       <>
         <div className="demo"><Lock /></div>
-        <h3>لوحة الإدارة محمية</h3>
-        <p>تم تعطيل الدخول المحلي وتوليد رموز الشحن من المتصفح؛ لأن ذلك لا يوفر حماية حقيقية ويمكن التلاعب به.</p>
-        <p>تفعيل الإدارة والشحن يتطلب خادمًا موثوقًا مع تسجيل دخول وصلاحيات وتخزين آمن للرموز وسجل للعمليات.</p>
-        <p className="notice">لا توجد حاليًا لوحة إدارة أو عمليات شحن حقيقية متصلة بالخادم.</p>
+        <h3>إدارة مميزات اللاعبين</h3>
+        <p>أنشئ رمزًا يضم ميزة واحدة أو عدة ميزات، وحدد المستوى ومدة الصلاحية. لا تكشف مفتاح الإدارة لأي لاعب.</p>
+        <input type="password" dir="ltr" placeholder="مفتاح الإدارة" value={adminKey} onChange={e => setAdminKey(e.target.value)} />
+        <h3>المميزات التي سيمنحها الرمز</h3>
+        {([["photoTheme","ثيم صورة اللاعب"],["voiceTexts","النصوص الصوتية والتشجيعية"],["music","رفع الموسيقى"],["specialTheme","الثيمات الخاصة"]] as [string,string][]).map(([id,label]) => <label className="row admin-check" key={id}><input type="checkbox" checked={adminFeatures.includes(id)} onChange={e => setAdminFeatures(old => e.target.checked ? [...old,id] : old.filter(x => x !== id))} />{label}</label>)}
+        <label className="row">المستوى<select value={adminLevel} onChange={e => setAdminLevel(e.target.value)}><option value="0">جميع المستويات</option>{range(100).map(i => <option key={i+1} value={i+1}>المستوى {i+1}</option>)}</select></label>
+        <label className="row">مدة الصلاحية<select value={adminDays} onChange={e => setAdminDays(e.target.value)}>{[1,3,7,14,30,60,90,180,365].map(n => <option key={n} value={n}>{n} يوم</option>)}</select></label>
+        <button className="action green" onClick={createFeatureCode}>إنشاء رمز المميزات</button>
+        {generatedCode && <div className="generated-code"><b>رمز التفعيل</b><strong dir="ltr">{generatedCode}</strong><button className="action violet" onClick={() => { void navigator.clipboard?.writeText(generatedCode); toast("تم نسخ الرمز"); }}>نسخ الرمز</button><p>أرسل الرمز للاعب. سيشاهد تفاصيل المميزات والمستوى وتاريخ الانتهاء عند تفعيله.</p></div>}
+        <p className="notice">توليد الرموز والتحقق منها يتمان على الخادم. إذا لم يتم ضبط مفاتيح الإدارة في الاستضافة فلن تعمل هذه الخدمة بعد.</p>
       </>
     ),
     achievements: (
@@ -606,6 +668,8 @@ export default function App() {
   return (
     <div
       className="app"
+      data-theme={p.theme}
+      style={{ ["--theme-a" as string]: themes[p.theme]?.colors[0] || "#783cc1", ["--theme-b" as string]: themes[p.theme]?.colors[1] || "#431889" } as React.CSSProperties}
       onClickCapture={(e) => {
         if (
           p.sound &&
@@ -624,11 +688,10 @@ export default function App() {
         onError={() => toast("تعذر تشغيل الملف")}
       />
       <div
-        className="world"
+        className={`world world-${Math.floor(((level || p.level) - 1) / 10)}`}
         style={{
-          filter: level
-            ? `hue-rotate(${Math.floor((level - 1) / 10) * 29}deg)`
-            : "",
+          filter: level ? `hue-rotate(${Math.floor((level - 1) / 10) * 29}deg)` : "",
+          ...(level && p.photoTheme && p.photoThemeLevel === level && hasFeature("photoTheme", level) ? { backgroundImage: `linear-gradient(#18064d55,#18064d55),url(${p.photoTheme})`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
         }}
       />
       {!level ? (
