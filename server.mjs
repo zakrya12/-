@@ -11,7 +11,7 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const configured = Boolean(supabaseUrl && serviceKey);
 const adminAccessCode = process.env.ADMIN_ACCESS_CODE || '';
 const featureSigningSecret = process.env.FEATURE_SIGNING_SECRET || '';
-const allowedFeatures = new Set(['photoTheme','voiceTexts','music','specialTheme']);
+const allowedFeatures = new Set(['photoTheme','voiceTexts','music']);
 function signFeaturePayload(payload) {
   return createHmac('sha256', featureSigningSecret).update(payload).digest('base64url');
 }
