@@ -193,7 +193,7 @@ export default function App() {
     img.onerror = () => toast("تعذر قراءة الصورة");
     img.src = URL.createObjectURL(file);
   }
-  function hasFeature(feature: string, atLevel = level || p.photoThemeLevel || 1) {
+  function hasFeature(feature: string, atLevel = level || p.level || 1) {
     return p.grants.some((g) => g.features.includes(feature) && g.expiresAt > Date.now() && (g.level === 0 || g.level === atLevel));
   }
   function pictureTheme(file?: File) {
@@ -712,7 +712,7 @@ export default function App() {
       <div
         className={`world world-${Math.floor(((level || p.level) - 1) / 10)}`}
         style={{
-          filter: level ? `hue-rotate(${Math.floor((level - 1) / 10) * 29}deg)` : "",
+          filter: level ? `hue-rotate(${((level - 1) * 37) % 360}deg)` : "",
           ...(level && p.photoTheme && p.photoThemeLevel === level && hasFeature("photoTheme", level) ? { backgroundImage: `linear-gradient(#18064d55,#18064d55),url(${p.photoTheme})`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
         }}
       />
