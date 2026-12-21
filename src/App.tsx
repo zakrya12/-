@@ -232,33 +232,29 @@ export default function App() {
     img.src = URL.createObjectURL(file);
   }
   async function redeem() {
-    const value = code.trim();
-    if (!value) return toast("أدخل رمز التفعيل");
+    const value=code.trim(); if(!value)return toast("أدخل الرمز");
     try {
-      const response = await fetch("/api/features/redeem", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: value }) });
-      const data = await response.json();
-      if (!response.ok || !data.grant) throw new Error(data.message || "رمز غير صالح أو منتهي");
-      const grant = data.grant;
-      change({ grants: [...p.grants.filter((g) => g.codeId !== grant.codeId), grant], music: p.music || grant.features.includes("music") });
-      const labels: Record<string,string> = { photoTheme: "ثيم صورتك الشخصية", voiceTexts: "العبارات الصوتية والتشجيعية", music: "رفع الموسيقى" };
-      const detail = grant.features.map((f:string) => labels[f] || f).join("، ");
-      const until = new Date(grant.expiresAt).toLocaleString("ar-SA");
-      setActivationNotice({ grant, detail, until });
+      const data=await kingdomApi({action:"redeem",code:value,player_id:kingdomPlayerId()});
       setCode("");
-      toast("🎉 تم تفعيل المميزات بنجاح");
-      showTab(0);
-    } catch (e) { toast(e instanceof Error ? e.message : "تعذر تفعيل الرمز"); }
+      if(data.type==="coin_topup"){change({coins:p.coins+Number(data.coins_added||0)});toast(`تم شحن ${Number(data.coins_added).toLocaleString("ar-SA")} عملة بنجاح`);showTab(0);return;}
+      const grant={codeId:data.code_id,features:data.features||[],level:Number(data.level||0),issuedAt:Number(data.issued_at||Date.now()),expiresAt:Number(data.expires_at||Date.now())};
+      change({grants:[...p.grants.filter(g=>g.codeId!==grant.codeId),grant],music:p.music||grant.features.includes("music")});
+      const labels=Object.fromEntries(featureCatalog);const detail=grant.features.map((f:string)=>labels[f]||f).join("، ");
+      const until=new Date(grant.expiresAt).toLocaleString("ar-SA");setActivationNotice({grant,detail,until});toast("🎉 تم تفعيل المميزات بنجاح");showTab(0);
+    } catch(e){toast(e instanceof Error?e.message:"تعذر تفعيل الرمز");}
   }
   async function createFeatureCode() {
-    if (!adminKey.trim()) return toast("أدخل مفتاح الإدارة");
-    if (!adminFeatures.length) return toast("اختر ميزة واحدة على الأقل");
+    if(!adminKey.trim())return toast("أدخل مفتاح الإدارة");
+    if(adminCodeType==="feature_bundle"&&!adminFeatures.length)return toast("اختر ميزة واحدة على الأقل");
     try {
-      const response = await fetch("/api/admin/codes", { method: "POST", headers: { "content-type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ features: adminFeatures, level: Number(adminLevel), days: Number(adminDays) }) });
-      const data = await response.json();
-      if (!response.ok || !data.code) throw new Error(data.message || "تعذر إنشاء الرمز");
-      setGeneratedCode(data.code);
-      toast("تم إنشاء رمز المميزات بنجاح");
-    } catch (e) { toast(e instanceof Error ? e.message : "تعذر الاتصال بالخادم"); }
+      const data=await kingdomApi({action:"admin_create_code",code_type:adminCodeType,coin_amount:Number(adminCoins),features:adminFeatures,level:Number(adminLevel),duration_days:Number(adminDays)},adminKey);
+      setGeneratedCode(data.code);toast(adminCodeType==="coin_topup"?"تم إنشاء كود شحن العملات":"تم إنشاء كود المميزات");
+    } catch(e){toast(e instanceof Error?e.message:"تعذر إنشاء الرمز");}
+  }
+  async function saveGameSettings(patch:Record<string,unknown>) {
+    if(!adminKey.trim())return toast("أدخل مفتاح الإدارة أولًا");
+    try{await kingdomApi({action:"admin_settings",...patch},adminKey);setGameSettings(v=>({...v,...patch}) as typeof v);toast("تم حفظ إعدادات التحكم");}
+    catch(e){toast(e instanceof Error?e.message:"تعذر حفظ الإعدادات");}
   }
   function purchase() {
     const n = 1,
@@ -292,7 +288,7 @@ export default function App() {
       <div className="shophead">
         <Coin>{p.coins}</Coin>
         <div className="tabs">
-          {["المنتجات", "رمز الشحن", "واتساب"].map((s, i) => (
+          {["المنتجات", "كود شحن العملات", "كود المميزات", "واتساب"].map((s, i) => (
             <button
               key={s}
               className={tab === i ? "on" : ""}
@@ -356,22 +352,15 @@ export default function App() {
             </button>
           </div>
         )
-      ) : tab === 1 ? (
+      ) : tab === 1 || tab === 2 ? (
         <>
-          <p>أدخل الرمز الذي حصلت عليه من الإدارة</p>
-          <input
-            dir="ltr"
-            placeholder="رمز الشحن"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-          />
-          <button className="action green" onClick={redeem}>
-            تفعيل الرمز
-          </button>
+          <p>{tab===1?"أدخل كود شحن العملات الذي حصلت عليه من الإدارة":"أدخل كود تفعيل المميزات الذي حصلت عليه من الإدارة"}</p>
+          <input dir="ltr" placeholder={tab===1?"كود شحن العملات":"كود المميزات"} value={code} onChange={e=>setCode(e.target.value)} />
+          <button className="action green" onClick={redeem}>{tab===1?"شحن العملات":"تفعيل المميزات"}</button>
         </>
       ) : (
         <>
-          <p>لشحن العملات أو تفعيل المميزات، تواصل مع إدارة اللعبة.</p>
+          <p>للتواصل مع إدارة اللعبة.</p>
           <p dir="ltr">+966 53 001 0935</p>
           <Contact />
         </>
@@ -379,7 +368,7 @@ export default function App() {
     </>
   );
   const content: Record<string, ReactNode> = {
-    shop: shopPage,
+    shop: gameSettings.shop_open ? shopPage : <div className="notice"><Lock /> المتجر مغلق حاليًا من الإدارة.</div>,
     profile: (
       <>
         {!p.name && <p>أهلًا بك في مملكة الجواهر! اختر اسمك وصورتك</p>}
@@ -485,12 +474,12 @@ export default function App() {
       <>
         <Icon id={0} />
         <h3>{p.day.gift ? "استلمت هديتك اليوم" : "هدية اليوم"}</h3>
-        <Coin>٣ عملات</Coin>
+        <Coin>{hasFeature("extraDailyGift") ? "٦ عملات" : "٣ عملات"}</Coin>
         <button
           disabled={p.day.gift}
           className="action green"
           onClick={() => {
-            change({ coins: p.coins + 3, day: { ...p.day, gift: true } });
+            change({ coins: p.coins + (hasFeature("extraDailyGift") ? 6 : 3), day: { ...p.day, gift: true } });
             if (p.sound) sound("power");
             toast("أضيفت ٣ عملات إلى رصيدك");
           }}
@@ -514,7 +503,7 @@ export default function App() {
               disabled={n < target || p.day.claimed.includes(i)}
               onClick={() => {
                 change({
-                  coins: p.coins + prize,
+                  coins: p.coins + prize * (hasFeature("doubleTaskRewards") ? 2 : 1),
                   day: { ...p.day, claimed: [...p.day.claimed, i] },
                 });
                 toast("تم استلام المكافأة");
@@ -653,16 +642,39 @@ export default function App() {
     admin: (
       <>
         <div className="demo"><Lock /></div>
-        <h3>إدارة مميزات اللاعبين</h3>
-        <p>أنشئ رمزًا يضم ميزة واحدة أو عدة ميزات، وحدد المستوى ومدة الصلاحية. لا تكشف مفتاح الإدارة لأي لاعب.</p>
-        <input type="password" dir="ltr" placeholder="مفتاح الإدارة" value={adminKey} onChange={e => setAdminKey(e.target.value)} />
-        <h3>المميزات التي سيمنحها الرمز</h3>
-        {([["photoTheme","ثيم صورة اللاعب"],["voiceTexts","النصوص الصوتية والتشجيعية"],["music","رفع الموسيقى"]] as [string,string][]).map(([id,label]) => <label className="row admin-check" key={id}><input type="checkbox" checked={adminFeatures.includes(id)} onChange={e => setAdminFeatures(old => e.target.checked ? [...old,id] : old.filter(x => x !== id))} />{label}</label>)}
-        <label className="row">المستوى<select value={adminLevel} onChange={e => setAdminLevel(e.target.value)}><option value="0">جميع المستويات</option>{range(100).map(i => <option key={i+1} value={i+1}>المستوى {i+1}</option>)}</select></label>
-        <label className="row">مدة الصلاحية<select value={adminDays} onChange={e => setAdminDays(e.target.value)}>{[1,3,7,14,30,60,90,180,365].map(n => <option key={n} value={n}>{n} يوم</option>)}</select></label>
-        <button className="action green" onClick={createFeatureCode}>إنشاء رمز المميزات</button>
-        {generatedCode && <div className="generated-code"><b>رمز التفعيل</b><strong dir="ltr">{generatedCode}</strong><button className="action violet" onClick={() => { void navigator.clipboard?.writeText(generatedCode); toast("تم نسخ الرمز"); }}>نسخ الرمز</button><p>أرسل الرمز للاعب. سيشاهد تفاصيل المميزات والمستوى وتاريخ الانتهاء عند تفعيله.</p></div>}
-        <p className="notice">توليد الرموز والتحقق منها يتمان على الخادم. إذا لم يتم ضبط مفاتيح الإدارة في الاستضافة فلن تعمل هذه الخدمة بعد.</p>
+        <h3>لوحة تحكم المملكة</h3>
+        <p>أدخل مفتاح الإدارة لتوليد الأكواد والتحكم بإعدادات اللعبة. لا تشارك المفتاح مع اللاعبين.</p>
+        <input type="password" dir="ltr" placeholder="مفتاح الإدارة" value={adminKey} onChange={e=>setAdminKey(e.target.value)} />
+        <h3>توليد الأكواد</h3>
+        <div className="tabs">
+          <button className={adminCodeType==="coin_topup"?"on":""} onClick={()=>{setAdminCodeType("coin_topup");setGeneratedCode("");}}>كود شحن العملات</button>
+          <button className={adminCodeType==="feature_bundle"?"on":""} onClick={()=>{setAdminCodeType("feature_bundle");setGeneratedCode("");}}>كود المميزات</button>
+        </div>
+        {adminCodeType==="coin_topup"?(
+          <>
+            <label className="row">عدد العملات المراد شحنها<input dir="ltr" type="number" min="1" max="10000000" value={adminCoins} onChange={e=>setAdminCoins(e.target.value)} /></label>
+            <button className="action green" onClick={createFeatureCode}>إنشاء كود شحن العملات</button>
+          </>
+        ):(
+          <>
+            <h3>اختر المميزات ({adminFeatures.length} محددة من ٣٥)</h3>
+            <div className="admin-feature-list">{featureCatalog.map(([id,label])=><label className="row admin-check" key={id}><input type="checkbox" checked={adminFeatures.includes(id)} onChange={e=>setAdminFeatures(old=>e.target.checked?[...old,id]:old.filter(x=>x!==id))}/>{label}</label>)}</div>
+            <label className="row">المستوى<select value={adminLevel} onChange={e=>setAdminLevel(e.target.value)}><option value="0">جميع المستويات</option>{range(100).map(i=><option key={i+1} value={i+1}>المستوى {i+1}</option>)}</select></label>
+            <label className="row">مدة المميزات<select value={adminDays} onChange={e=>setAdminDays(e.target.value)}>{[1,3,7,14,30,60,90,180,365].map(n=><option key={n} value={n}>{n} يوم</option>)}</select></label>
+            <button className="action green" onClick={createFeatureCode}>إنشاء كود المميزات</button>
+          </>
+        )}
+        {generatedCode&&<div className="generated-code"><b>الكود الجديد</b><strong dir="ltr">{generatedCode}</strong><button className="action violet" onClick={()=>{void navigator.clipboard?.writeText(generatedCode);toast("تم نسخ الكود");}}>نسخ الكود</button><p>يُستخدم الكود مرة واحدة فقط، ويُسجل الاسترداد في قاعدة البيانات.</p></div>}
+        <h3>التحكم باللعبة</h3>
+        <button className="row" onClick={()=>saveGameSettings({game_open:!gameSettings.game_open})}>حالة اللعبة <b>{gameSettings.game_open?"مفتوحة":"مغلقة للصيانة"}</b></button>
+        <button className="row" onClick={()=>saveGameSettings({shop_open:!gameSettings.shop_open})}>المتجر <b>{gameSettings.shop_open?"مفتوح":"مغلق"}</b></button>
+        <button className="row" onClick={()=>saveGameSettings({levels_open:!gameSettings.levels_open})}>المستويات <b>{gameSettings.levels_open?"مفتوحة":"مغلقة"}</b></button>
+        <button className="row" onClick={()=>saveGameSettings({worlds_open:!gameSettings.worlds_open})}>العوالم <b>{gameSettings.worlds_open?"مفتوحة":"مغلقة"}</b></button>
+        <label className="row">أعلى مستوى مسموح<input dir="ltr" type="number" min="1" max="100" value={gameSettings.max_unlocked_level} onChange={e=>setGameSettings(v=>({...v,max_unlocked_level:Number(e.target.value)}))}/></label>
+        <button className="action violet" onClick={()=>saveGameSettings({max_unlocked_level:gameSettings.max_unlocked_level})}>حفظ حد المستويات</button>
+        <label className="row">رسالة الصيانة<input value={gameSettings.maintenance_message} onChange={e=>setGameSettings(v=>({...v,maintenance_message:e.target.value}))}/></label>
+        <button className="action violet" onClick={()=>saveGameSettings({maintenance_message:gameSettings.maintenance_message})}>حفظ رسالة الصيانة</button>
+        <p className="notice">الأكواد محفوظة في قاعدة بيانات دائمة، وتُرفض تلقائيًا بعد أول استخدام.</p>
       </>
     ),
     achievements: (
