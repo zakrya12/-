@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/kingdom-of-gems-github-ready (1).zip"
       - ".github/workflows/import-game-zip.yml"
+      - ".github/trigger-import.txt"
 
 permissions:
   contents: write
