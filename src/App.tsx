@@ -258,7 +258,7 @@ export default function App() {
   }
   function purchase() {
     const n = 1,
-      price = powers[buy][3];
+      price = Math.ceil(powers[buy][3] * (hasFeature("discountShop") ? 0.5 : 1));
     if (price > p.coins) {
       toast("رصيدك غير كافٍ");
       return;
@@ -372,7 +372,7 @@ export default function App() {
     profile: (
       <>
         {!p.name && <p>أهلًا بك في مملكة الجواهر! اختر اسمك وصورتك</p>}
-        <img className="portrait" src={face} alt="صورة اللاعب" />
+        <img className={`portrait ${hasFeature("profileFrame")?"premium-frame":""}`} src={face} alt="صورة اللاعب" />
         <div className="faces">
           {range(4).map((i) => (
             <button key={i} onClick={() => photo(`/a${i}.webp`)}>
@@ -553,7 +553,7 @@ export default function App() {
         <p>10 ثيمات تغيّر ألوان واجهات اللعبة مع حفظ اختيارك تلقائيًا.</p>
         <div className="theme-grid">
           {themes.map((t) => (
-            <button key={t.id} className={`theme-choice ${p.theme === t.id ? "selected-theme" : ""}`} onClick={() => change({ theme: t.id })} style={{ background: `linear-gradient(145deg,${t.colors[0]},${t.colors[1]})` }}>
+            <button key={t.id} className={`theme-choice ${p.theme === t.id ? "selected-theme" : ""}`} onClick={() => { const needed:Record<number,string>={1:"themeEmerald",2:"themeIce",3:"themeRuby",4:"themeGold",9:"themeSpace"}; if(needed[t.id]&&!hasFeature(needed[t.id]))return toast("هذا الثيم يحتاج إلى كود تفعيل"); change({ theme: t.id }); }} style={{ background: `linear-gradient(145deg,${t.colors[0]},${t.colors[1]})` }}>
               <span>✦</span><b>{t.name}</b>{p.theme === t.id && <Check />}
             </button>
           ))}
@@ -563,7 +563,7 @@ export default function App() {
         <select value={p.photoThemeLevel} onChange={(e) => change({ photoThemeLevel: Number(e.target.value) })}>
           {range(100).map((i) => <option key={i+1} value={i+1}>المستوى {i+1}</option>)}
         </select>
-        {hasFeature("photoTheme", p.photoThemeLevel) ? (
+        {(hasFeature("photoTheme", p.photoThemeLevel) || hasFeature("customTheme", p.photoThemeLevel)) ? (
           <label className="row photo-upload"><Upload /> اختر صورة الثيم للمستوى {p.photoThemeLevel}
             <input hidden type="file" accept="image/*" onChange={(e) => picture(e.target.files?.[0])} />
           </label>
@@ -672,6 +672,14 @@ export default function App() {
         <button className="row" onClick={()=>saveGameSettings({worlds_open:!gameSettings.worlds_open})}>العوالم <b>{gameSettings.worlds_open?"مفتوحة":"مغلقة"}</b></button>
         <label className="row">أعلى مستوى مسموح<input dir="ltr" type="number" min="1" max="100" value={gameSettings.max_unlocked_level} onChange={e=>setGameSettings(v=>({...v,max_unlocked_level:Number(e.target.value)}))}/></label>
         <button className="action violet" onClick={()=>saveGameSettings({max_unlocked_level:gameSettings.max_unlocked_level})}>حفظ حد المستويات</button>
+        <label className="row">أرقام المستويات المقفلة (افصل بينها بفواصل)
+          <input dir="ltr" value={gameSettings.locked_levels.join(",")} onChange={e=>setGameSettings(v=>({...v,locked_levels:e.target.value.split(",").map(x=>Number(x.trim())).filter(x=>Number.isInteger(x)&&x>=1&&x<=100)}))}/>
+        </label>
+        <button className="action violet" onClick={()=>saveGameSettings({locked_levels:gameSettings.locked_levels})}>حفظ قفل المستويات المحددة</button>
+        <label className="row">أرقام العوالم المقفلة من ١ إلى ١٠
+          <input dir="ltr" value={gameSettings.locked_worlds.join(",")} onChange={e=>setGameSettings(v=>({...v,locked_worlds:e.target.value.split(",").map(x=>Number(x.trim())).filter(x=>Number.isInteger(x)&&x>=1&&x<=10)}))}/>
+        </label>
+        <button className="action violet" onClick={()=>saveGameSettings({locked_worlds:gameSettings.locked_worlds})}>حفظ قفل العوالم المحددة</button>
         <label className="row">رسالة الصيانة<input value={gameSettings.maintenance_message} onChange={e=>setGameSettings(v=>({...v,maintenance_message:e.target.value}))}/></label>
         <button className="action violet" onClick={()=>saveGameSettings({maintenance_message:gameSettings.maintenance_message})}>حفظ رسالة الصيانة</button>
         <p className="notice">الأكواد محفوظة في قاعدة بيانات دائمة، وتُرفض تلقائيًا بعد أول استخدام.</p>
