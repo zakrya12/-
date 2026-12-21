@@ -374,6 +374,7 @@ export default function App() {
         {!p.name && <p>أهلًا بك في مملكة الجواهر! اختر اسمك وصورتك</p>}
         <img className={`portrait ${hasFeature("profileFrame")?"premium-frame":""}`} src={face} alt="صورة اللاعب" />
         {hasFeature("avatarPack") && <p className="notice">👑 حزمة الشخصيات الملكية مفعّلة</p>}
+        {hasFeature("avatarPack") && <div className="faces premium-avatars">{["👑","🦁","🐉","💎"].map((emoji,i)=><button key={i} aria-label={"شخصية ملكية "+(i+1)} onClick={()=>photo("data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect width="240" height="240" rx="120" fill="'+["#6d28d9","#0f766e","#9f1239","#1d4ed8"][i]+'"/><text x="120" y="158" font-size="112" text-anchor="middle">'+emoji+'</text></svg>'))}>{emoji}</button>)}</div>}
         <div className="faces">
           {range(4).map((i) => (
             <button key={i} onClick={() => photo(`/a${i}.webp`)}>
