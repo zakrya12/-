@@ -62,6 +62,8 @@ export default function Round({
     [voiceLine, setVoiceLine] = useState(""),
     [extraLifeUsed, setExtraLifeUsed] = useState(false);
   const drag = useRef([0, 0]);
+  const boostApplied = useRef(false);
+  useEffect(() => { if (!boostApplied.current && hasFeature("startingBoosts")) { boostApplied.current = true; update(a => ({ ...a, inventory:a.inventory.map((v,i)=>i<3?v+1:v) })); } }, []);
   const goal = Math.round((600 + level * 27 + (level % 10) * 40) * (hasFeature("hardMode")?1.25:hasFeature("relaxedMode")?0.8:1)),
     reward = (2 + Math.floor(level / 30)) * (hasFeature("doubleCoins")?2:1) + (hasFeature("bonusCoins")?5:0) + (hasFeature("coinMagnet")?2:0),
     active = !paused && !covered && !result;
