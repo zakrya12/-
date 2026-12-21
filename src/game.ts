@@ -192,6 +192,10 @@ export const initial = {
   day: daily(),
   used: [] as string[],
   effects: true,
+  theme: 0,
+  grants: [] as FeatureGrant[],
+  photoTheme: "",
+  photoThemeLevel: 1,
 };
 export type Player = typeof initial;
 export function load(): Player {
