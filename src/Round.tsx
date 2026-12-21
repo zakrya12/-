@@ -266,7 +266,7 @@ export default function Round({
   }
   return (
     <main className="round screen">
-      <section className={`game pop world-theme-${Math.floor((level - 1) / 10)}`}>
+      <section className={`game pop world-theme-${Math.floor((level - 1) / 10)} level-variant-${level % 10}`}>
         <div className="flex items-center justify-between gap-2">
           <button
             className="orb"
