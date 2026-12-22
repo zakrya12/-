@@ -1368,3 +1368,33 @@ select {
 .delete-notification{float:left;margin:0 0 8px 8px;padding:5px 9px}
 .delete-notification span{font-size:16px;margin-right:3px}
 .delete-all-notifications:active,.delete-notification:active{transform:scale(.97)}
+
+/* Cinematic welcome intro */
+.intro-screen{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 42%,#4a238d 0%,#17134d 48%,#050a25 100%);color:#fff;text-align:center;padding:24px;}
+.intro-sky{position:absolute;inset:-12%;z-index:-3;background:linear-gradient(180deg,#090d34aa,#29145f55 48%,#080c2a99),url('/world.jpg') center/cover;filter:saturate(1.25) brightness(.72);animation:introSkyDrift 18s ease-in-out infinite alternate;}
+.intro-screen:before{content:"";position:absolute;inset:-40%;z-index:-2;background:conic-gradient(from 0deg,transparent,#ffdc6b22,transparent 22%,#8b6aff22,transparent 48%);animation:introRays 32s linear infinite;}
+.intro-screen:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 42%,transparent 15%,#05082199 100%);pointer-events:none;}
+.intro-content{position:relative;width:min(92vw,620px);display:flex;align-items:center;flex-direction:column;gap:clamp(8px,2vh,20px);animation:introRise 1.1s cubic-bezier(.2,.8,.2,1) both;}
+.intro-logo{width:min(76vw,500px);filter:drop-shadow(0 12px 18px #0009);animation:introFloat 4s ease-in-out infinite;}
+.intro-logo img{display:block;width:100%;height:auto;}
+.intro-kicker{margin:0;color:#fff0a8;font-size:clamp(14px,2.5vh,21px);text-shadow:0 2px 5px #160b42;letter-spacing:.02em;}
+.intro-hero-gem{font-size:clamp(42px,8vh,76px);line-height:1;filter:drop-shadow(0 0 22px #58dfff);animation:introGem 2s ease-in-out infinite;}
+.intro-enter{display:flex;align-items:center;justify-content:center;gap:14px;min-width:min(76vw,330px);padding:14px 30px;border:3px solid #fff1a1;border-radius:999px;background:linear-gradient(180deg,#ffdf62,#e88a16 58%,#a94b0b);box-shadow:0 0 0 4px #7d3b13,0 8px 0 4px #51205a,0 16px 30px #0008,inset 0 4px 3px #fff9;color:#fff;font-size:clamp(21px,3.5vh,30px);font-weight:900;text-shadow:0 3px 2px #71300b;animation:introButtonGlow 1.8s ease-in-out infinite;}
+.intro-enter svg{width:25px;height:25px;}
+.intro-foot{margin:2px 0 0;color:#d9d4ff;font-size:clamp(12px,2vh,16px);text-shadow:0 2px 5px #000;}
+.intro-crown{position:absolute;top:8%;left:50%;font-size:clamp(42px,8vh,72px);transform:translateX(-50%);filter:drop-shadow(0 0 18px #ffd75a);animation:introCrown 3s ease-in-out infinite;}
+.intro-stars{position:absolute;top:17%;left:0;width:100%;color:#ffe98a;font-size:clamp(17px,3vw,28px);letter-spacing:1.1em;opacity:.8;white-space:nowrap;animation:introTwinkle 2.2s ease-in-out infinite alternate;}
+.intro-gem{position:absolute;font-size:clamp(26px,5vh,46px);filter:drop-shadow(0 0 15px #70dcff);animation:introOrbit 5s ease-in-out infinite;}
+.intro-gem-one{left:9%;top:40%;}.intro-gem-two{right:10%;top:31%;animation-delay:-1.5s;}.intro-gem-three{right:17%;bottom:17%;animation-delay:-3s;}
+.intro-bottom-glow{position:absolute;bottom:-18vh;left:50%;width:100vw;height:35vh;transform:translateX(-50%);background:radial-gradient(ellipse,#5adfff55,transparent 68%);pointer-events:none;}
+@keyframes introSkyDrift{from{transform:scale(1.02) translateY(0)}to{transform:scale(1.12) translateY(-1.5%)}}
+@keyframes introRays{to{transform:rotate(360deg)}}
+@keyframes introRise{from{opacity:0;transform:translateY(28px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes introFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes introGem{0%,100%{transform:scale(.94) rotate(-8deg)}50%{transform:scale(1.12) rotate(8deg)}}
+@keyframes introButtonGlow{0%,100%{filter:brightness(1);box-shadow:0 0 0 4px #7d3b13,0 8px 0 4px #51205a,0 16px 30px #0008,0 0 15px #ffd95a88,inset 0 4px 3px #fff9}50%{filter:brightness(1.12);box-shadow:0 0 0 4px #7d3b13,0 8px 0 4px #51205a,0 16px 34px #0009,0 0 34px #ffd95acc,inset 0 4px 3px #fff9}}
+@keyframes introCrown{0%,100%{translate:0 0;rotate:-5deg}50%{translate:0 -10px;rotate:5deg}}
+@keyframes introTwinkle{from{opacity:.38;transform:translateY(0)}to{opacity:1;transform:translateY(-8px)}}
+@keyframes introOrbit{0%,100%{transform:translateY(0) rotate(-12deg)}50%{transform:translateY(-18px) rotate(12deg)}}
+@media(max-height:560px){.intro-content{gap:5px}.intro-logo{width:min(52vw,340px)}.intro-crown{top:2%;font-size:36px}.intro-hero-gem{font-size:34px}.intro-enter{padding:9px 24px}.intro-kicker{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.intro-screen *,.intro-screen:before{animation:none!important}}
