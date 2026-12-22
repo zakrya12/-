@@ -1360,3 +1360,11 @@ select {
 .notification-setup .row { width:100%; justify-content:center; margin-top:9px; }
 .notification-later { margin-top:13px; color:#cfc1e9; font-size:13px; }
 @keyframes notification-bell-pulse { 50% { transform:translateY(-4px) rotate(-7deg); box-shadow:0 0 38px #d7a6ff; } }
+
+
+/* Notification deletion controls */
+.notification-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px}
+.delete-all-notifications,.delete-notification{border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.1);color:#ef7777;border-radius:10px;padding:8px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.delete-notification{float:left;margin:0 0 8px 8px;padding:5px 9px}
+.delete-notification span{font-size:16px;margin-right:3px}
+.delete-all-notifications:active,.delete-notification:active{transform:scale(.97)}
