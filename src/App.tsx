@@ -21,6 +21,7 @@ import {
   Award,
   Target,
   Users,
+  Bell,
 } from "lucide-react";
 import {
   range,
@@ -42,7 +43,9 @@ const featureCatalog: [string,string][] = [
 ];
 function kingdomPlayerId(){let id=localStorage.getItem("kingdom_player_id");if(!id){id=typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():"player-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem("kingdom_player_id",id);}return id;}
 async function kingdomApi(payload:Record<string,unknown>,adminKey=""){const response=await fetch(KINGDOM_API_URL,{method:"POST",headers:{apikey:KINGDOM_PUBLIC_KEY,"content-type":"application/json",...(adminKey?{"x-admin-key":adminKey}:{})},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.message||"تعذر تنفيذ الطلب");return data;}
+type Announcement = { id: string; title: string; message: string; category?: string; date?: string; level?: number; world?: string; };
 const titles: Record<string, string> = {
+  notifications: "إشعارات المملكة",
   profile: "ملف اللاعب",
   shop: "متجر المملكة",
   maps: "خريطة المستويات",
@@ -104,6 +107,8 @@ export default function App() {
     [gameSettings, setGameSettings] = useState({game_open:true,shop_open:true,levels_open:true,worlds_open:true,max_unlocked_level:100,locked_levels:[] as number[],locked_worlds:[] as number[],maintenance_message:"اللعبة متوقفة مؤقتًا للصيانة. نعود قريبًا!"}),
     [generatedCode, setGeneratedCode] = useState(""),
     [activationNotice, setActivationNotice] = useState<any>(null),
+    [announcements, setAnnouncements] = useState<Announcement[]>([]),
+    [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_read_announcements") || "[]"); } catch { return []; } }),
     [clockNow, setClockNow] = useState(Date.now());
   const timer = useRef(0),
     clicks = useRef(0),
@@ -120,6 +125,14 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("kingdom", JSON.stringify(p));
   }, [p]);
+  useEffect(() => {
+    let active = true;
+    const loadAnnouncements = () => fetch("/updates.json?ts=" + Date.now(), { cache: "no-store" }).then(async response => { if (!response.ok) throw new Error("updates"); return response.json(); }).then(data => { if (active) setAnnouncements(Array.isArray(data.updates) ? data.updates : []); }).catch(() => {});
+    loadAnnouncements();
+    const updateTimer = window.setInterval(loadAnnouncements, 60000);
+    return () => { active = false; window.clearInterval(updateTimer); };
+  }, []);
+  useEffect(() => { localStorage.setItem("kingdom_read_announcements", JSON.stringify(readAnnouncementIds)); }, [readAnnouncementIds]);
   useEffect(() => {
     fetch(KINGDOM_API_URL+"?action=config",{headers:{apikey:KINGDOM_PUBLIC_KEY}}).then(async r=>{if(!r.ok)throw new Error("config");return r.json();}).then(data=>{if(data.settings)setGameSettings(v=>({...v,...data.settings}));}).catch(()=>{});
     kingdomApi({action:"player",player_id:kingdomPlayerId()}).then(data=>{const grants=(data.grants||[]).map((g:any,i:number)=>({codeId:"server-"+g.feature_key+"-"+i,features:[g.feature_key],level:Number(g.level||0),issuedAt:Date.now(),expiresAt:new Date(g.expires_at).getTime()}));if(grants.length)setP(a=>({...a,grants:[...a.grants.filter(x=>x.expiresAt>Date.now()),...grants]}));}).catch(()=>{});
@@ -152,6 +165,7 @@ export default function App() {
     return () => { active = false; controller.abort(); };
   }, [page]);
   function menu(s: string) {
+    if (s === "notifications") setReadAnnouncementIds(announcements.map(item => item.id));
     if(s==="shop"&&!gameSettings.shop_open){toast("المتجر مغلق حاليًا من الإدارة");return;}
     if(s==="maps"&&!gameSettings.levels_open){toast("خريطة المستويات مغلقة حاليًا");return;}
     open(s);
@@ -370,7 +384,20 @@ export default function App() {
       )}
     </>
   );
+  const unreadAnnouncements = announcements.filter(item => !readAnnouncementIds.includes(item.id)).length;
   const content: Record<string, ReactNode> = {
+    notifications: (
+      <div className="announcement-list">
+        {announcements.length ? announcements.map(item => (
+          <article className="announcement-card" key={item.id}>
+            <div className="announcement-top"><span className="announcement-kind">{item.category || "تحديث جديد"}</span><time>{item.date || ""}</time></div>
+            <h3>{item.title}</h3>
+            <p>{item.message}</p>
+            {(item.level || item.world) && <div className="announcement-tags">{item.level ? <span>المستوى {item.level}</span> : null}{item.world ? <span>{item.world}</span> : null}</div>}
+          </article>
+        )) : <div className="notice">لا توجد تحديثات معلنة حاليًا. سنعرض هنا أخبار المستويات والمميزات الجديدة عند إضافتها.</div>}
+      </div>
+    ),
     shop: gameSettings.shop_open ? shopPage : <div className="notice"><Lock /> المتجر مغلق حاليًا من الإدارة.</div>,
     profile: (
       <>
@@ -778,6 +805,10 @@ export default function App() {
               </span>
             </button>
             <div className="tools" dir="ltr">
+              <button className="orb notification-orb" aria-label="الإشعارات" onClick={() => menu("notifications")}>
+                <Bell />
+                {unreadAnnouncements > 0 && <b className="notification-count">{unreadAnnouncements > 9 ? "9+" : unreadAnnouncements}</b>}
+              </button>
               <button
                 className="orb"
                 aria-label="الإعدادات"
