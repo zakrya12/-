@@ -1,4 +1,4 @@
-const CACHE_NAME = "kingdom-gems-pwa-v1";
+const CACHE_NAME = "kingdom-gems-pwa-v2";
 const APP_SHELL = ["/", "/manifest.json", "/logo.webp"];
 
 self.addEventListener("install", (event) => {
@@ -12,7 +12,10 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(
+        keys.filter((key) => key.startsWith("kingdom-gems-pwa-") && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      ))
       .then(() => self.clients.claim())
   );
 });
@@ -20,33 +23,24 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
+
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
-          return response;
-        })
-        .catch(async () => (await caches.match(request)) || (await caches.match("/")))
-    );
-    return;
-  }
-
   if (url.pathname.startsWith("/api/")) return;
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response.ok && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      });
-    })
-  );
+  // Always prefer the newly published version. Keep a cached copy only for offline use.
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const response = await fetch(request, { cache: "no-store" });
+      if (response && response.ok && response.type === "basic") {
+        await cache.put(request, response.clone());
+        if (request.mode === "navigate") await cache.put("/", response.clone());
+      }
+      return response;
+    } catch {
+      return (await cache.match(request)) ||
+        (request.mode === "navigate" ? await cache.match("/") : null) ||
+        Response.error();
+    }
+  })());
 });
