@@ -114,6 +114,7 @@ export default function App() {
     [clockNow, setClockNow] = useState(Date.now());
   const timer = useRef(0),
     clicks = useRef(0),
+    knownAnnouncementIds = useRef<string[] | null>(null),
     audio = useRef<HTMLAudioElement>(null);
   const update = (fn: (a: Player) => Player) =>
     setP((a) => fn(a.day.date === today() ? a : { ...a, day: daily() }));
@@ -136,6 +137,7 @@ export default function App() {
   }, []);
   useEffect(() => { localStorage.setItem("kingdom_read_announcements", JSON.stringify(readAnnouncementIds)); }, [readAnnouncementIds]);
   useEffect(() => { localStorage.setItem("kingdom_notification_prefs", JSON.stringify(notificationPrefs)); }, [notificationPrefs]);
+  useEffect(() => { if (!announcements.length) return; const ids=announcements.map(item=>item.id); if (knownAnnouncementIds.current === null) { knownAnnouncementIds.current=ids; return; } const fresh=announcements.filter(item=>!knownAnnouncementIds.current!.includes(item.id)); knownAnnouncementIds.current=ids; if (fresh.length && notificationPrefs.enabled && notificationPrefs.sound) playNotificationTone(); }, [announcements, notificationPrefs.enabled, notificationPrefs.sound]);
   function playNotificationTone() {
     try { const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext; if (!AudioContextClass) return; const ctx = new AudioContextClass(); const now = ctx.currentTime; [740, 990].forEach((frequency, index) => { const oscillator=ctx.createOscillator(); const gain=ctx.createGain(); oscillator.type="sine"; oscillator.frequency.value=frequency; gain.gain.setValueAtTime(0.0001,now+index*0.13); gain.gain.exponentialRampToValueAtTime(0.12,now+index*0.13+0.025); gain.gain.exponentialRampToValueAtTime(0.0001,now+index*0.13+0.19); oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(now+index*0.13); oscillator.stop(now+index*0.13+0.2); }); window.setTimeout(()=>void ctx.close(),700); } catch {}
   }
