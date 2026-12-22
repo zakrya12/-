@@ -104,7 +104,7 @@ export default function App() {
     [adminFeatures, setAdminFeatures] = useState<string[]>(["photoTheme","voiceTexts"]),
     [adminCodeType, setAdminCodeType] = useState<"coin_topup"|"feature_bundle">("feature_bundle"),
     [adminCoins, setAdminCoins] = useState("100"),
-    [gameSettings, setGameSettings] = useState({game_open:true,shop_open:true,levels_open:true,worlds_open:true,max_unlocked_level:100,locked_levels:[] as number[],locked_worlds:[] as number[],maintenance_message:"اللعبة متوقفة مؤقتًا للصيانة. نعود قريبًا!"}),
+    [gameSettings, setGameSettings] = useState({game_open:true,shop_open:true,levels_open:true,worlds_open:true,max_unlocked_level:103,locked_levels:[] as number[],locked_worlds:[] as number[],maintenance_message:"اللعبة متوقفة مؤقتًا للصيانة. نعود قريبًا!"}),
     [generatedCode, setGeneratedCode] = useState(""),
     [activationNotice, setActivationNotice] = useState<any>(null),
     [announcements, setAnnouncements] = useState<Announcement[]>([]),
@@ -501,6 +501,16 @@ export default function App() {
           </div>
         ))}
       </div>
+        <div className="special-map-heading">✦ بوابات الأساطير ✦</div>
+        {[
+          { level: 101, icon: "🌌", title: "بوابة المجرّات", subtitle: "رحلة بين النجوم", cls: "cosmos" },
+          { level: 102, icon: "🐉", title: "عرين التنين", subtitle: "تحدّي اللهب الأزرق", cls: "dragon" },
+          { level: 103, icon: "👑", title: "تاج الخلود", subtitle: "الاختبار الملكي الأخير", cls: "crown" },
+        ].map(item => (
+          <button key={item.level} className={`special-map-node ${item.cls} ${p.level === item.level ? "current" : ""} ${p.won.includes(item.level) ? "won" : ""}`} disabled={p.level < item.level || item.level > gameSettings.max_unlocked_level} onClick={() => start(item.level)}>
+            <span className="special-map-icon">{item.icon}</span><b>{item.title}</b><small>{item.subtitle}</small><em>المستوى {item.level}</em>
+          </button>
+        ))}
     ),
     gift: (
       <>
@@ -705,10 +715,10 @@ export default function App() {
         <button className="row" onClick={()=>saveGameSettings({shop_open:!gameSettings.shop_open})}>المتجر <b>{gameSettings.shop_open?"مفتوح":"مغلق"}</b></button>
         <button className="row" onClick={()=>saveGameSettings({levels_open:!gameSettings.levels_open})}>المستويات <b>{gameSettings.levels_open?"مفتوحة":"مغلقة"}</b></button>
         <button className="row" onClick={()=>saveGameSettings({worlds_open:!gameSettings.worlds_open})}>العوالم <b>{gameSettings.worlds_open?"مفتوحة":"مغلقة"}</b></button>
-        <label className="row">أعلى مستوى مسموح<input dir="ltr" type="number" min="1" max="100" value={gameSettings.max_unlocked_level} onChange={e=>setGameSettings(v=>({...v,max_unlocked_level:Number(e.target.value)}))}/></label>
+        <label className="row">أعلى مستوى مسموح<input dir="ltr" type="number" min="1" max="103" value={gameSettings.max_unlocked_level} onChange={e=>setGameSettings(v=>({...v,max_unlocked_level:Number(e.target.value)}))}/></label>
         <button className="action violet" onClick={()=>saveGameSettings({max_unlocked_level:gameSettings.max_unlocked_level})}>حفظ حد المستويات</button>
         <label className="row">أرقام المستويات المقفلة (افصل بينها بفواصل)
-          <input dir="ltr" value={gameSettings.locked_levels.join(",")} onChange={e=>setGameSettings(v=>({...v,locked_levels:e.target.value.split(",").map(x=>Number(x.trim())).filter(x=>Number.isInteger(x)&&x>=1&&x<=100)}))}/>
+          <input dir="ltr" value={gameSettings.locked_levels.join(",")} onChange={e=>setGameSettings(v=>({...v,locked_levels:e.target.value.split(",").map(x=>Number(x.trim())).filter(x=>Number.isInteger(x)&&x>=1&&x<=103)}))}/>
         </label>
         <button className="action violet" onClick={()=>saveGameSettings({locked_levels:gameSettings.locked_levels})}>حفظ قفل المستويات المحددة</button>
         <label className="row">أرقام العوالم المقفلة من ١ إلى ١٠
@@ -724,14 +734,14 @@ export default function App() {
       <>
         <div className="demo"><Trophy /></div>
         <h3>رحلتك في المملكة</h3>
-        <div className="row"><span>المستوى الحالي</span><b>{p.level} / 100</b></div>
+        <div className="row"><span>المستوى الحالي</span><b>{p.level} / 103</b></div>
         <div className="row"><span>المستويات التي فزت بها</span><b>{p.won.length}</b></div>
         <div className="row"><span>رصيد العملات</span><Coin>{p.coins}</Coin></div>
         {[
           ["البداية الأولى", "ابدأ اللعب وافتح المستوى الأول", p.level > 1, 1],
           ["صائد الجواهر", "أكمل 5 مستويات", p.won.length >= 5, 5],
           ["بطل المملكة", "أكمل 25 مستوى", p.won.length >= 25, 25],
-          ["أسطورة الجواهر", "أكمل 100 مستوى", p.won.length >= 100, 100],
+          ["أسطورة الجواهر", "أكمل 100 مستوى", p.won.length >= 103, 103],
         ].map(([title, desc, done], i) => (
           <div className="row" key={i}>
             <div><b>{title}</b><small>{desc}</small></div>
