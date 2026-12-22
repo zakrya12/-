@@ -49,7 +49,7 @@ export default function Round({
   const [board, setBoard] = useState(() => fresh(level)),
     [selected, select] = useState(-1),
     [score, setScore] = useState(0),
-    [time, setTime] = useState(90 - (level % 10) * 2 + (hasFeature("extraTime15")?15:0) + (hasFeature("extraTime30")?30:0) + (hasFeature("challengeMode")?-15:0) + (hasFeature("hardMode")?-25:0) + (hasFeature("relaxedMode")?30:0)),
+    [time, setTime] = useState((level >= 101 ? [70, 60, 50][level - 101] : 75 - (level % 10)) + (hasFeature("extraTime15")?15:0) + (hasFeature("extraTime30")?30:0) + (hasFeature("challengeMode")?-15:0) + (hasFeature("hardMode")?-25:0) + (hasFeature("relaxedMode")?30:0)),
     [count, countTo] = useState(3),
     [paused, pause] = useState(false),
     [busy, lock] = useState(false),
@@ -64,7 +64,7 @@ export default function Round({
   const drag = useRef([0, 0]);
   const boostApplied = useRef(false);
   useEffect(() => { if (!boostApplied.current && hasFeature("startingBoosts")) { boostApplied.current = true; update(a => ({ ...a, inventory:a.inventory.map((v,i)=>i<3?v+1:v) })); } }, []);
-  const goal = Math.round((600 + level * 27 + (level % 10) * 40) * (hasFeature("hardMode")?1.25:hasFeature("relaxedMode")?0.8:1)),
+  const goal = Math.round((level >= 101 ? [1500, 1800, 2200][level - 101] : 600 + level * 27 + (level % 10) * 40) * (hasFeature("hardMode")?1.25:hasFeature("relaxedMode")?0.8:1)),
     reward = (2 + Math.floor(level / 30)) * (hasFeature("doubleCoins")?2:1) + (hasFeature("bonusCoins")?5:0) + (hasFeature("coinMagnet")?2:0),
     active = !paused && !covered && !result;
   const focus = (level - 1) % (level < 6 ? 5 : 6);
@@ -129,7 +129,7 @@ export default function Round({
   function win(skip = false) {
     update((a) => ({
       ...a,
-      level: Math.max(a.level, Math.min(100, level + 1)),
+      level: Math.max(a.level, Math.min(103, level + 1)),
       coins: a.coins + (skip ? 0 : reward),
       won: skip || a.won.includes(level) ? a.won : [...a.won, level],
       day: { ...a.day, wins: a.day.wins + (skip ? 0 : 1) },
@@ -273,7 +273,8 @@ export default function Round({
   }
   return (
     <main className="round screen">
-      <section className={`game pop world-theme-${Math.floor((level - 1) / 10)} level-variant-${level % 10}`}>
+      <section className={`game pop world-theme-${Math.floor((level - 1) / 10)} level-variant-${level % 10} ${level >= 101 ? `special-level-${level}` : ""}`}>
+        {level >= 101 && <div className="special-level-aura" aria-hidden="true"><span>{level === 101 ? "🌌" : level === 102 ? "🐉" : "👑"}</span><b>{level === 101 ? "بوابة المجرّات" : level === 102 ? "عرين التنين" : "تاج الخلود"}</b></div>}
         <div className="flex items-center justify-between gap-2">
           <button
             className="orb"
@@ -284,7 +285,7 @@ export default function Round({
             <Pause fill="white" />
           </button>
           <div>
-            {worlds[Math.floor((level - 1) / 10)]} • {level}
+            {level >= 101 ? ["بوابة المجرّات","عرين التنين","تاج الخلود"][level - 101] : worlds[Math.floor((level - 1) / 10)]} • {level}
           </div>
           <span className="focusGem">
             <Icon id={8 + focus} />
@@ -408,7 +409,7 @@ export default function Round({
                   ? "انتهى الوقت"
                   : result === "skip"
                     ? "تم تخطي المستوى"
-                    : level === 100
+                    : level === 103
                       ? "أنت بطل المملكة!"
                       : "فوز رائع!"}
             </h2>
