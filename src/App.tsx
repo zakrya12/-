@@ -109,6 +109,7 @@ export default function App() {
     [activationNotice, setActivationNotice] = useState<any>(null),
     [announcements, setAnnouncements] = useState<Announcement[]>([]),
     [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_read_announcements") || "[]"); } catch { return []; } }),
+    [deletedAnnouncementIds, setDeletedAnnouncementIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_deleted_announcements") || "[]"); } catch { return []; } }),
     [notificationPrefs, setNotificationPrefs] = useState<{enabled:boolean;sound:boolean}>(() => { try { const saved=localStorage.getItem("kingdom_notification_prefs"); return saved ? JSON.parse(saved) : {enabled:false,sound:true}; } catch { return {enabled:false,sound:true}; } }),
     [showNotificationSetup, setShowNotificationSetup] = useState(() => localStorage.getItem("kingdom_notification_prefs") === null),
     [clockNow, setClockNow] = useState(Date.now());
@@ -136,6 +137,9 @@ export default function App() {
     return () => { active = false; window.clearInterval(updateTimer); };
   }, []);
   useEffect(() => { localStorage.setItem("kingdom_read_announcements", JSON.stringify(readAnnouncementIds)); }, [readAnnouncementIds]);
+  useEffect(() => { localStorage.setItem("kingdom_deleted_announcements", JSON.stringify(deletedAnnouncementIds)); }, [deletedAnnouncementIds]);
+  function deleteAnnouncement(id:string) { setDeletedAnnouncementIds(ids => ids.includes(id) ? ids : [...ids,id]); toast("تم حذف الإشعار من قائمتك"); }
+  function clearAnnouncements() { if (!visibleAnnouncements.length) return; setDeletedAnnouncementIds(ids => [...new Set([...ids,...visibleAnnouncements.map(item=>item.id)])]); toast("تم حذف جميع الإشعارات"); }
   useEffect(() => { localStorage.setItem("kingdom_notification_prefs", JSON.stringify(notificationPrefs)); }, [notificationPrefs]);
   useEffect(() => { if (!announcements.length) return; const ids=announcements.map(item=>item.id); if (knownAnnouncementIds.current === null) { knownAnnouncementIds.current=ids; return; } const fresh=announcements.filter(item=>!knownAnnouncementIds.current!.includes(item.id)); knownAnnouncementIds.current=ids; if (fresh.length && notificationPrefs.enabled && notificationPrefs.sound) playNotificationTone(); }, [announcements, notificationPrefs.enabled, notificationPrefs.sound]);
   function playNotificationTone() {
@@ -394,19 +398,22 @@ export default function App() {
       )}
     </>
   );
-  const unreadAnnouncements = announcements.filter(item => !readAnnouncementIds.includes(item.id)).length;
+  const visibleAnnouncements = announcements.filter(item => !deletedAnnouncementIds.includes(item.id));
+  const unreadAnnouncements = visibleAnnouncements.filter(item => !readAnnouncementIds.includes(item.id)).length;
   const content: Record<string, ReactNode> = {
     notifications: (
       <div className="announcement-list">
-        {!notificationPrefs.enabled ? <div className="notice">الإشعارات متوقفة. يمكنك تفعيلها من إعدادات الإشعارات في صفحة الإعدادات.</div> : announcements.length ? announcements.map(item => (
+        {visibleAnnouncements.length > 0 && <div className="notification-toolbar"><span>رسائل الإشعارات ({visibleAnnouncements.length})</span><button type="button" className="delete-all-notifications" onClick={clearAnnouncements}>حذف جميع الإشعارات</button></div>}
+        {!notificationPrefs.enabled ? <div className="notice">الإشعارات متوقفة. يمكنك تفعيلها من إعدادات الإشعارات في صفحة الإعدادات.</div> : visibleAnnouncements.length ? visibleAnnouncements.map(item => (
           <article className="announcement-card" key={item.id} role="button" tabIndex={0} onClick={() => openAnnouncement(item)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAnnouncement(item);}}}>
+            <button type="button" className="delete-notification" aria-label={`حذف إشعار ${item.title}`} title="حذف الإشعار" onClick={e=>{e.stopPropagation();deleteAnnouncement(item.id);}}>حذف <span aria-hidden="true">×</span></button>
             <div className="announcement-top"><span className="announcement-kind">{item.category || "تحديث جديد"}</span><time>{item.date || ""}</time></div>
             <h3>{item.title}</h3>
             <p>{item.message}</p>
             {(item.level || item.world) && <div className="announcement-tags">{item.level ? <span>المستوى {item.level}</span> : null}{item.world ? <span>{item.world}</span> : null}</div>}
             <div className="announcement-action">{item.target==="shop" ? "افتح المتجر ←" : (item.target==="maps" || item.level) ? "انتقل إلى خريطة المستويات ←" : "عرض التفاصيل"}</div>
           </article>
-        )) : <div className="notice">لا توجد تحديثات معلنة حاليًا. سنعرض هنا أخبار المستويات والمميزات الجديدة عند إضافتها.</div>}
+        )) : <div className="notice">لا توجد إشعارات حاليًا. ستظهر هنا الرسائل الجديدة عند نشرها.</div>}
       </div>
     ),
     shop: gameSettings.shop_open ? shopPage : <div className="notice"><Lock /> المتجر مغلق حاليًا من الإدارة.</div>,
