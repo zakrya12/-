@@ -43,7 +43,7 @@ const featureCatalog: [string,string][] = [
 ];
 function kingdomPlayerId(){let id=localStorage.getItem("kingdom_player_id");if(!id){id=typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():"player-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem("kingdom_player_id",id);}return id;}
 async function kingdomApi(payload:Record<string,unknown>,adminKey=""){const response=await fetch(KINGDOM_API_URL,{method:"POST",headers:{apikey:KINGDOM_PUBLIC_KEY,"content-type":"application/json",...(adminKey?{"x-admin-key":adminKey}:{})},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.message||"تعذر تنفيذ الطلب");return data;}
-type Announcement = { id: string; title: string; message: string; category?: string; date?: string; level?: number; world?: string; target?: "maps" | "shop"; };
+type Announcement = { id: string; title: string; message: string; category?: string; date?: string; level?: number; world?: string; target?: "maps" | "shop"; whatsappUrl?: string; };
 const titles: Record<string, string> = {
   notifications: "إشعارات المملكة",
   profile: "ملف اللاعب",
@@ -412,7 +412,7 @@ export default function App() {
             <h3>{item.title}</h3>
             <p>{item.message}</p>
             {(item.level || item.world) && <div className="announcement-tags">{item.level ? <span>المستوى {item.level}</span> : null}{item.world ? <span>{item.world}</span> : null}</div>}
-            <div className="announcement-action">{item.target==="shop" ? "افتح المتجر ←" : (item.target==="maps" || item.level) ? "انتقل إلى خريطة المستويات ←" : "عرض التفاصيل"}</div>
+            {item.whatsappUrl ? <a className="announcement-whatsapp" href={item.whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} aria-label="تواصل مع إدارة اللعبة عبر واتساب"><span aria-hidden="true">☏</span> تواصل عبر واتساب <span aria-hidden="true">↗</span></a> : <div className="announcement-action">{item.target==="shop" ? "افتح المتجر ←" : (item.target==="maps" || item.level) ? "انتقل إلى خريطة المستويات ←" : "عرض التفاصيل"}</div>}
           </article>
         )) : <div className="notice">لا توجد إشعارات حاليًا. ستظهر هنا الرسائل الجديدة عند نشرها.</div>}
       </div>
