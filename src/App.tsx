@@ -43,7 +43,7 @@ const featureCatalog: [string,string][] = [
 ];
 function kingdomPlayerId(){let id=localStorage.getItem("kingdom_player_id");if(!id){id=typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():"player-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem("kingdom_player_id",id);}return id;}
 async function kingdomApi(payload:Record<string,unknown>,adminKey=""){const response=await fetch(KINGDOM_API_URL,{method:"POST",headers:{apikey:KINGDOM_PUBLIC_KEY,"content-type":"application/json",...(adminKey?{"x-admin-key":adminKey}:{})},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.message||"تعذر تنفيذ الطلب");return data;}
-type Announcement = { id: string; title: string; message: string; category?: string; date?: string; level?: number; world?: string; };
+type Announcement = { id: string; title: string; message: string; category?: string; date?: string; level?: number; world?: string; target?: "maps" | "shop"; };
 const titles: Record<string, string> = {
   notifications: "إشعارات المملكة",
   profile: "ملف اللاعب",
@@ -109,6 +109,8 @@ export default function App() {
     [activationNotice, setActivationNotice] = useState<any>(null),
     [announcements, setAnnouncements] = useState<Announcement[]>([]),
     [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_read_announcements") || "[]"); } catch { return []; } }),
+    [notificationPrefs, setNotificationPrefs] = useState<{enabled:boolean;sound:boolean}>(() => { try { const saved=localStorage.getItem("kingdom_notification_prefs"); return saved ? JSON.parse(saved) : {enabled:false,sound:true}; } catch { return {enabled:false,sound:true}; } }),
+    [showNotificationSetup, setShowNotificationSetup] = useState(() => localStorage.getItem("kingdom_notification_prefs") === null),
     [clockNow, setClockNow] = useState(Date.now());
   const timer = useRef(0),
     clicks = useRef(0),
@@ -133,6 +135,12 @@ export default function App() {
     return () => { active = false; window.clearInterval(updateTimer); };
   }, []);
   useEffect(() => { localStorage.setItem("kingdom_read_announcements", JSON.stringify(readAnnouncementIds)); }, [readAnnouncementIds]);
+  useEffect(() => { localStorage.setItem("kingdom_notification_prefs", JSON.stringify(notificationPrefs)); }, [notificationPrefs]);
+  function playNotificationTone() {
+    try { const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext; if (!AudioContextClass) return; const ctx = new AudioContextClass(); const now = ctx.currentTime; [740, 990].forEach((frequency, index) => { const oscillator=ctx.createOscillator(); const gain=ctx.createGain(); oscillator.type="sine"; oscillator.frequency.value=frequency; gain.gain.setValueAtTime(0.0001,now+index*0.13); gain.gain.exponentialRampToValueAtTime(0.12,now+index*0.13+0.025); gain.gain.exponentialRampToValueAtTime(0.0001,now+index*0.13+0.19); oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(now+index*0.13); oscillator.stop(now+index*0.13+0.2); }); window.setTimeout(()=>void ctx.close(),700); } catch {}
+  }
+  function saveNotificationChoice(enabled:boolean,sound:boolean) { setNotificationPrefs({enabled,sound}); localStorage.setItem("kingdom_notification_prefs",JSON.stringify({enabled,sound})); setShowNotificationSetup(false); if(enabled&&sound) playNotificationTone(); }
+  function openAnnouncement(item:Announcement) { setReadAnnouncementIds(ids=>ids.includes(item.id)?ids:[...ids,item.id]); if(item.target==="maps" || item.level) menu("maps"); else if(item.target==="shop") menu("shop"); }
   useEffect(() => {
     fetch(KINGDOM_API_URL+"?action=config",{headers:{apikey:KINGDOM_PUBLIC_KEY}}).then(async r=>{if(!r.ok)throw new Error("config");return r.json();}).then(data=>{if(data.settings)setGameSettings(v=>({...v,...data.settings}));}).catch(()=>{});
     kingdomApi({action:"player",player_id:kingdomPlayerId()}).then(data=>{const grants=(data.grants||[]).map((g:any,i:number)=>({codeId:"server-"+g.feature_key+"-"+i,features:[g.feature_key],level:Number(g.level||0),issuedAt:Date.now(),expiresAt:new Date(g.expires_at).getTime()}));if(grants.length)setP(a=>({...a,grants:[...a.grants.filter(x=>x.expiresAt>Date.now()),...grants]}));}).catch(()=>{});
@@ -165,7 +173,7 @@ export default function App() {
     return () => { active = false; controller.abort(); };
   }, [page]);
   function menu(s: string) {
-    if (s === "notifications") setReadAnnouncementIds(announcements.map(item => item.id));
+    if (s === "notifications") setReadAnnouncementIds(ids => [...new Set([...ids,...announcements.map(item => item.id)])]);
     if(s==="shop"&&!gameSettings.shop_open){toast("المتجر مغلق حاليًا من الإدارة");return;}
     if(s==="maps"&&!gameSettings.levels_open){toast("خريطة المستويات مغلقة حاليًا");return;}
     open(s);
@@ -388,12 +396,13 @@ export default function App() {
   const content: Record<string, ReactNode> = {
     notifications: (
       <div className="announcement-list">
-        {announcements.length ? announcements.map(item => (
-          <article className="announcement-card" key={item.id}>
+        {!notificationPrefs.enabled ? <div className="notice">الإشعارات متوقفة. يمكنك تفعيلها من إعدادات الإشعارات في صفحة الإعدادات.</div> : announcements.length ? announcements.map(item => (
+          <article className="announcement-card" key={item.id} role="button" tabIndex={0} onClick={() => openAnnouncement(item)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAnnouncement(item);}}}>
             <div className="announcement-top"><span className="announcement-kind">{item.category || "تحديث جديد"}</span><time>{item.date || ""}</time></div>
             <h3>{item.title}</h3>
             <p>{item.message}</p>
             {(item.level || item.world) && <div className="announcement-tags">{item.level ? <span>المستوى {item.level}</span> : null}{item.world ? <span>{item.world}</span> : null}</div>}
+            <div className="announcement-action">{item.target==="shop" ? "افتح المتجر ←" : (item.target==="maps" || item.level) ? "انتقل إلى خريطة المستويات ←" : "عرض التفاصيل"}</div>
           </article>
         )) : <div className="notice">لا توجد تحديثات معلنة حاليًا. سنعرض هنا أخبار المستويات والمميزات الجديدة عند إضافتها.</div>}
       </div>
@@ -586,8 +595,12 @@ export default function App() {
     settings: (
       <>
         <button className="row" onClick={() => change({ sound: !p.sound })}>
-          المؤثرات الصوتية <span>{p.sound ? "مفعّلة" : "متوقفة"}</span>
+          المؤثرات الصوتية داخل اللعبة <span>{p.sound ? "مفعّلة" : "متوقفة"}</span>
         </button>
+        <h3>إعدادات الإشعارات</h3>
+        <button className="row" onClick={() => setNotificationPrefs(v=>({...v,enabled:!v.enabled}))}>عرض إشعارات التحديثات <span>{notificationPrefs.enabled ? "مفعّلة" : "متوقفة"}</span></button>
+        <button className="row" onClick={() => setNotificationPrefs(v=>({...v,sound:!v.sound}))} disabled={!notificationPrefs.enabled}>صوت عند وصول تحديث جديد <span>{notificationPrefs.sound ? "مفعّل" : "متوقف"}</span></button>
+        <button className="row" onClick={playNotificationTone} disabled={!notificationPrefs.enabled || !notificationPrefs.sound}>تجربة صوت الإشعار <Volume2 /></button>
         <button className="row" onClick={() => change({ effects: !p.effects })}>
           احتفالات الفوز <span>{p.effects ? "مفعّلة" : "متوقفة"}</span>
         </button>
@@ -815,7 +828,7 @@ export default function App() {
               </span>
             </button>
             <div className="tools" dir="ltr">
-              <button className="orb notification-orb" aria-label="الإشعارات" onClick={() => menu("notifications")}>
+              <button className="orb notification-orb" aria-label="الإشعارات" onClick={() => menu("notifications")} disabled={!notificationPrefs.enabled} title={notificationPrefs.enabled ? "الإشعارات" : "الإشعارات متوقفة من إعداداتك"}>
                 <Bell />
                 {unreadAnnouncements > 0 && <b className="notification-count">{unreadAnnouncements > 9 ? "9+" : unreadAnnouncements}</b>}
               </button>
@@ -920,6 +933,18 @@ export default function App() {
       {msg && (
         <div key={msg} className="toast pop">
           {msg}
+        </div>
+      )}
+      {showNotificationSetup && !level && (
+        <div className="veil notification-setup-veil">
+          <section className="panel pop notification-setup" role="dialog" aria-modal="true" aria-label="إعداد الإشعارات">
+            <div className="notification-setup-icon"><Bell /></div>
+            <h2>ابقَ على اطلاع بمملكة الجواهر</h2>
+            <p>هل ترغب في عرض أخبار المستويات والعوالم والمميزات الجديدة؟ يمكنك تشغيل أو إيقاف صوت التنبيه متى شئت من الإعدادات.</p>
+            <button className="action green" onClick={() => saveNotificationChoice(true,true)}>تفعيل الإشعارات والصوت</button>
+            <button className="row" onClick={() => saveNotificationChoice(true,false)}>عرض الإشعارات دون صوت</button>
+            <button className="plain notification-later" onClick={() => saveNotificationChoice(false,false)}>لا أرغب في الإشعارات الآن</button>
+          </section>
         </div>
       )}
       {activationNotice && (
