@@ -500,7 +500,6 @@ export default function App() {
             </button>
           </div>
         ))}
-      </div>
         <div className="special-map-heading">✦ بوابات الأساطير ✦</div>
         {[
           { level: 101, icon: "🌌", title: "بوابة المجرّات", subtitle: "رحلة بين النجوم", cls: "cosmos" },
@@ -511,6 +510,7 @@ export default function App() {
             <span className="special-map-icon">{item.icon}</span><b>{item.title}</b><small>{item.subtitle}</small><em>المستوى {item.level}</em>
           </button>
         ))}
+      </div>
     ),
     gift: (
       <>
