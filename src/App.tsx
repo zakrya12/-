@@ -81,6 +81,7 @@ function Coin({ children }: { children: ReactNode }) {
   );
 }
 export default function App() {
+  const [showIntro, setShowIntro] = useState(true);
   const [p, setP] = useState(load),
     [page, open] = useState(""),
     [level, levelTo] = useState(0),
@@ -917,6 +918,26 @@ export default function App() {
           covered={!!page}
         />
       )}
+      {showIntro && !level && (
+        <section className="intro-screen" role="dialog" aria-modal="true" aria-label="مقدمة مملكة الجواهر">
+          <div className="intro-sky" />
+          <div className="intro-stars" aria-hidden="true">✦　✧　✦　✧　✦　✧　✦</div>
+          <div className="intro-gem intro-gem-one" aria-hidden="true">💎</div>
+          <div className="intro-gem intro-gem-two" aria-hidden="true">💠</div>
+          <div className="intro-gem intro-gem-three" aria-hidden="true">💎</div>
+          <div className="intro-crown" aria-hidden="true">👑</div>
+          <div className="intro-content">
+            <div className="intro-logo"><img src="/logo.webp" alt="مملكة الجواهر" /></div>
+            <p className="intro-kicker">عالم من السحر والتحديات ينتظرك</p>
+            <div className="intro-hero-gem" aria-hidden="true">💎</div>
+            <button className="intro-enter" onClick={() => setShowIntro(false)}>
+              <span>اضغط للدخول</span><Play fill="currentColor" />
+            </button>
+            <p className="intro-foot">اجمع الجواهر… واصنع أسطورتك</p>
+          </div>
+          <div className="intro-bottom-glow" />
+        </section>
+      )}
       {!!page && (
         <div
           className="veil"
@@ -944,7 +965,7 @@ export default function App() {
           {msg}
         </div>
       )}
-      {showNotificationSetup && !level && (
+      {showNotificationSetup && !showIntro && !level && (
         <div className="veil notification-setup-veil">
           <section className="panel pop notification-setup" role="dialog" aria-modal="true" aria-label="إعداد الإشعارات">
             <div className="notification-setup-icon"><Bell /></div>
