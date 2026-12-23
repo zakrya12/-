@@ -22,13 +22,13 @@ import {
   worlds,
   type Player,
 } from "./game";
-const categoryArt = ["💎","❄️","🌟","🧲","👑","🔥","🧪","🌪️","🪽","☀️","🌑","⚡","🔮","🥷","🌊","🐉"];
-const productArt = ["🚀","💣","⏳","🗝️","⚡","⌛","💠","❤️‍🔥","🌠","🔋","💗","🚀","💥","🏆","✨"];
 export function Icon({ id }: { id: number }) {
-  if (id >= 2000 && id < 2016) return <span className="icon icon-emoji category-icon" role="img" aria-hidden="true">{categoryArt[id - 2000]}</span>;
+  if (id >= 2000 && id < 2016) {
+    return <svg className="icon shop-svg-icon category-icon" viewBox="0 0 100 100" aria-hidden="true"><use href={`/shop-art.svg#category-${id - 2000}`} /></svg>;
+  }
   if (id >= 1000 && id < 1240) {
     const tier = Math.floor((id - 1000) / 15), item = (id - 1000) % 15;
-    return <span className={`icon icon-emoji product-icon product-tier-${tier}`} role="img" aria-hidden="true">{tier === 0 ? productArt[item] : categoryArt[tier] + productArt[item]}</span>;
+    return <svg className={`icon shop-svg-icon product-icon product-tier-${tier}`} viewBox="0 0 100 100" aria-hidden="true"><use href={`/shop-art.svg#power-${tier}-${item}`} /></svg>;
   }
   return <img draggable={false} className="icon" src={`/${id}.webp`} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />;
 }
@@ -62,6 +62,7 @@ export default function Round({
     [busy, lock] = useState(false),
     [hit, mark] = useState<number[]>([]),
     [power, setPower] = useState(-1),
+    [powerTier, setPowerTier] = useState(0),
     [effect, fx] = useState(""),
     [result, end] = useState(""),
     [hint, setHint] = useState<number[]>([]),
@@ -222,6 +223,7 @@ export default function Round({
     }));
     play("power");
     setPower(id);
+    setPowerTier(tier);
     const pos = selected < 0 ? 24 : selected;
     select(-1);
     if (id === 3) {
@@ -346,6 +348,14 @@ export default function Round({
               </div>
             </button>
           ))}
+          {power >= 0 && (
+            <div className={`power-cast power-cast-tier-${powerTier} power-cast-item-${power}`} key={`${powerTier}-${power}-${epoch}`} aria-hidden="true">
+              <div className="power-cast-ring" />
+              <Icon id={1000 + powerTier * 15 + power} />
+              <strong>{modes[powerTier][0]}</strong>
+              <small>{powers[powerTier * 15 + power][0]}</small>
+            </div>
+          )}
           {effect && (
             <b className="floating" key={effect}>
               {effect}
@@ -372,7 +382,7 @@ export default function Round({
                   aria-label={label}
                   onClick={() => {
                     use(i);
-                    setTimeout(() => setPower(-1), 650);
+                    setTimeout(() => setPower(-1), 1050);
                   }}
                 >
                   <Icon id={img} />
