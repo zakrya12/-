@@ -1480,3 +1480,6 @@ select {
 @keyframes themePanelFlow{0%{background-position:0% 50%}100%{background-position:100% 50%}}
 @media(max-width:420px){.panel.notifications{width:96vw;height:84dvh}.wheel-stage{width:min(72vw,290px)}.theme-grid{max-height:44dvh}.theme-choice{min-height:68px}}
 @media(prefers-reduced-motion:reduce){.wheel-disc,.theme-choice.theme-animated:before,.app[data-theme-animated="true"] .panel,.app[data-theme-animated="true"] .game,.panel .inside>h3:after{animation:none!important;transition:none!important}}
+
+.heading h2{position:relative;max-width:75%;padding:5px 14px;border:2px solid #ffe18a;border-radius:14px;box-shadow:0 0 0 2px #57268d,0 0 18px #b18aff66,inset 0 0 10px #fff2;text-align:center}
+.heading h2:after{content:"";position:absolute;inset:-4px;border:2px solid transparent;border-radius:17px;background:conic-gradient(from 0deg,#ffe18a,#a78bfa,#67e8f9,#f472b6,#ffe18a) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:headingBorderFlow 4s linear infinite;pointer-events:none}
