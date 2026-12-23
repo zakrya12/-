@@ -118,6 +118,7 @@ export default function App() {
     [notificationPrefs, setNotificationPrefs] = useState<{enabled:boolean;sound:boolean}>(() => { try { const saved=localStorage.getItem("kingdom_notification_prefs"); return saved ? JSON.parse(saved) : {enabled:false,sound:true}; } catch { return {enabled:false,sound:true}; } }),
     [showNotificationSetup, setShowNotificationSetup] = useState(() => localStorage.getItem("kingdom_notification_prefs") === null),
     [clockNow, setClockNow] = useState(Date.now()),
+    [loginStreak, setLoginStreak] = useState(() => { try { return JSON.parse(localStorage.getItem("kingdom_login_streak") || '{"count":0,"last":""}'); } catch { return {count:0,last:""}; } }),
     [wheelPrize, setWheelPrize] = useState<number | null>(null),
     [wheelDone, setWheelDone] = useState(() => localStorage.getItem("kingdom_wheel_claimed") === today()),
     [ownedThemes, setOwnedThemes] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_owned_themes") || "[0]"); } catch { return [0]; } }),
@@ -139,6 +140,7 @@ export default function App() {
     localStorage.setItem("kingdom", JSON.stringify(p));
   }, [p]);
   useEffect(() => { localStorage.setItem("kingdom_owned_themes", JSON.stringify(ownedThemes)); }, [ownedThemes]);
+  useEffect(() => { localStorage.setItem("kingdom_login_streak", JSON.stringify(loginStreak)); }, [loginStreak]);
   useEffect(() => { localStorage.setItem("kingdom_weekly", JSON.stringify(weeklyData)); }, [weeklyData]);
   useEffect(() => { const refresh=()=>setWheelDone(localStorage.getItem("kingdom_wheel_claimed")===today()); const timer=window.setInterval(refresh,60000); return ()=>window.clearInterval(timer); }, []);
   useEffect(() => {
@@ -561,14 +563,20 @@ export default function App() {
       <>
         <Icon id={0} />
         <h3>{p.day.gift ? "استلمت هديتك اليوم" : "هدية اليوم"}</h3>
-        <Coin>{hasFeature("extraDailyGift") ? "٦ عملات" : "٣ عملات"}</Coin>
+        <Coin>{hasFeature("extraDailyGift") ? "٦ عملات" : "٣ عملات"} + مكافأة الاستمرار</Coin>
+        <div className="row"><span>سلسلة الدخول المتتالي</span><b>🔥 {loginStreak.count} يوم</b></div>
+        <p>حافظ على دخولك اليومي لزيادة مكافأة الاستمرار.</p>
         <button
           disabled={p.day.gift}
           className="action green"
           onClick={() => {
-            change({ coins: p.coins + (hasFeature("extraDailyGift") ? 6 : 3), day: { ...p.day, gift: true } });
+            const yesterday=new Date(); yesterday.setDate(yesterday.getDate()-1); const yesterdayKey=yesterday.toLocaleDateString("sv-SE");
+            const streak=loginStreak.last===yesterdayKey?loginStreak.count+1:loginStreak.last===today()?loginStreak.count:1;
+            const reward=(hasFeature("extraDailyGift")?6:3)+Math.min(streak,7);
+            setLoginStreak({count:streak,last:today()});
+            change({ coins: p.coins + reward, day: { ...p.day, gift: true } });
             if (p.sound) sound("power");
-            toast("أضيفت ٣ عملات إلى رصيدك");
+            toast(`أضيفت ${reward} عملة مع مكافأة الاستمرار`);
           }}
         >
           {p.day.gift ? "عُد غدًا" : "استلام الهدية"}
@@ -789,8 +797,11 @@ export default function App() {
         {[
           ["البداية الأولى", "ابدأ اللعب وافتح المستوى الأول", p.level > 1, 1],
           ["صائد الجواهر", "أكمل 5 مستويات", p.won.length >= 5, 5],
+          ["مغامر نشيط", "أكمل 10 مستويات", p.won.length >= 10, 10],
           ["بطل المملكة", "أكمل 25 مستوى", p.won.length >= 25, 25],
-          ["أسطورة الجواهر", "أكمل 100 مستوى", p.won.length >= 103, 103],
+          ["سيد العوالم", "أكمل 50 مستوى", p.won.length >= 50, 50],
+          ["ملك الجواهر", "أكمل 75 مستوى", p.won.length >= 75, 75],
+          ["أسطورة الجواهر", "أكمل 103 مستويات", p.won.length >= 103, 103],
         ].map(([title, desc, done], i) => (
           <div className="row" key={i}>
             <div><b>{title}</b><small>{desc}</small></div>
