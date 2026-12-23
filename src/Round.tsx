@@ -22,8 +22,15 @@ import {
   worlds,
   type Player,
 } from "./game";
+const categoryArt = ["💎","❄️","🌟","🧲","👑","🔥","🧪","🌪️","🪽","☀️","🌑","⚡","🔮","🥷","🌊","🐉"];
+const productArt = ["🚀","💣","⏳","🗝️","⚡","⌛","💠","❤️‍🔥","🌠","🔋","💗","🚀","💥","🏆","✨"];
 export function Icon({ id }: { id: number }) {
-  return <img draggable={false} className="icon" src={`/${id}.webp`} alt="" />;
+  if (id >= 2000 && id < 2016) return <span className="icon icon-emoji category-icon" role="img" aria-hidden="true">{categoryArt[id - 2000]}</span>;
+  if (id >= 1000 && id < 1240) {
+    const tier = Math.floor((id - 1000) / 15), item = (id - 1000) % 15;
+    return <span className={`icon icon-emoji product-icon product-tier-${tier}`} role="img" aria-hidden="true">{tier === 0 ? productArt[item] : categoryArt[tier] + productArt[item]}</span>;
+  }
+  return <img draggable={false} className="icon" src={`/${id}.webp`} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />;
 }
 const sleep = (n: number) => new Promise((r) => setTimeout(r, n));
 export default function Round({
@@ -225,42 +232,39 @@ export default function Round({
     if (sec) setTime((t) => t + sec);
     let extra = (id === 13 ? 500 : 0) + (tier === 2 ? 150 : 0);
     const hits = board.flatMap((v, i) => {
-      const x = Math.abs((i % 7) - (pos % 7)),
-        y = Math.abs(Math.floor(i / 7) - Math.floor(pos / 7));
-      const main =
-        id === 0
-          ? !y
-          : id === 1
-            ? Math.max(x, y) <= 1
-            : id === 4
-              ? !x
-              : id === 11
-                ? !x || !y
-                : id === 12
-                  ? Math.max(x, y) <= 2
-                  : id === 14 || v === [1, 0, 2, 3, 4][id - 6];
-      const dx = Math.abs((i % 7) - 3),
-        dy = Math.abs(Math.floor(i / 7) - 3);
-      const bonus = [
+      const x = Math.abs((i % 7) - (pos % 7));
+      const y = Math.abs(Math.floor(i / 7) - Math.floor(pos / 7));
+      const color = [1, 0, 2, 3, 4][id - 6];
+      const productHit =
+        id === 0 ? y === 0 :
+        id === 1 ? Math.max(x, y) <= 1 :
+        id === 4 ? x === 0 :
+        id === 11 ? x === 0 || y === 0 :
+        id === 12 ? Math.max(x, y) <= 2 :
+        id === 14 ? true :
+        id >= 6 && id <= 10 ? v === color : false;
+      const row = Math.floor(i / 7), col = i % 7;
+      const tierHit = [
         false,
-        false,
-        false,
-        dx === 3 && dy === 3,
-        dx === dy,
-        Math.max(dx, dy) <= 1,
-        Math.max(dx, dy) === 3,
-        dy === 3,
-        dx === 3,
+        x <= 1 && y <= 1 || (row === 0 || row === 6 || col === 0 || col === 6) && (x + y <= 5),
+        x === y || x + y === 6,
+        (row === 0 || row === 6) && (col === 0 || col === 6),
+        x === y || x + y === 6,
+        Math.max(x, y) <= 2,
+        row === 0 || row === 6 || col === 0 || col === 6,
+        row === 0 || row === 6,
+        col === 0 || col === 6,
         v === 0 || v === 2,
-        (dx + dy) % 2 === 0,
-        i % 7 === 3 || Math.floor(i / 7) === 3,
-        dx === dy || dx + dy === 6,
-        dx === 0 || dy === 0,
-        Math.max(dx, dy) <= 2,
-        dx === dy || dx + dy === 6,
+        (row + col) % 2 === 0,
+        x === 0 || y === 0,
+        x === y || x + y === 6,
+        (x === 1 && y === 2) || (x === 2 && y === 1) || (x === 1 && y === 1),
+        Math.max(x, y) <= 2 || x === 0 || y === 0,
+        x === y || x + y === 6 || x === 0,
       ][tier];
-      if (main && bonus) extra += 10;
-      return main || bonus ? [i] : [];
+      const hitCell = productHit || tierHit;
+      if (productHit && tierHit) extra += 12 + tier * 2;
+      return hitCell ? [i] : [];
     });
     if (!hits.length) {
       fx([sec ? `+${sec} ثانية` : "", extra ? `+${extra} نقطة` : ""].join(" "));
