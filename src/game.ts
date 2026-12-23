@@ -26,8 +26,11 @@ export const modes = [
   ["الإعصار", "جمع أول وآخر صف", 27],
   ["الأجنحة", "جمع أول وآخر عمود", 28],
   ["الشمس", "جمع كل الجواهر الذهبية والحمراء", 30],
+  ["الظلال", "مضاعفة تأثيرات المساعدة مع جوائز الظلال", 31],
+  ["البرق", "تأثيرات برق سريعة وتنظيف إضافي", 32],
+  ["الكريستال", "تنظيف بلوري ومكافآت مركبة", 33],
 ] as const;
-export const bonusIds = [0, 2, 13, 1, 4, 11, 12, 7, 9, 14];
+export const bonusIds = [0, 2, 13, 1, 4, 11, 12, 7, 9, 14, 5, 6, 8];
 export const powers = modes.flatMap(([mode, extra], tier) =>
   base.map(
     ([name, desc, img, cost], id) =>
@@ -168,22 +171,34 @@ export const daily = () => ({
   claimed: [] as number[],
 });
 export const themes = [
-  { id: 0, name: "المملكة", colors: ["#783cc1", "#431889"], hue: 0 },
-  { id: 1, name: "زمرد الغابة", colors: ["#168b69", "#07533f"], hue: 35 },
-  { id: 2, name: "الماس الجليدي", colors: ["#39a9d6", "#17618e"], hue: 165 },
-  { id: 3, name: "الياقوت", colors: ["#d83d63", "#761b49"], hue: 315 },
-  { id: 4, name: "الشمس الذهبية", colors: ["#e7a52d", "#8c4c13"], hue: 25 },
-  { id: 5, name: "ليلة بنفسجية", colors: ["#8656e8", "#32116f"], hue: 285 },
-  { id: 6, name: "المحيط", colors: ["#2478bd", "#10345f"], hue: 190 },
-  { id: 7, name: "الورود", colors: ["#e56ca9", "#8d286d"], hue: 335 },
-  { id: 8, name: "البركان", colors: ["#dc5b2c", "#74220f"], hue: 10 },
-  { id: 9, name: "الفضاء", colors: ["#5362a8", "#1b1b4e"], hue: 250 },
-] as const;
+  { id: 0, name: "المملكة", colors: ["#783cc1", "#431889"], hue: 0, animated: true },
+  { id: 1, name: "زمرد الغابة", colors: ["#168b69", "#07533f"], hue: 35, animated: false },
+  { id: 2, name: "الماس الجليدي", colors: ["#39a9d6", "#17618e"], hue: 165, animated: true },
+  { id: 3, name: "الياقوت", colors: ["#d83d63", "#761b49"], hue: 315, animated: false },
+  { id: 4, name: "الشمس الذهبية", colors: ["#e7a52d", "#8c4c13"], hue: 25, animated: true },
+  { id: 5, name: "ليلة بنفسجية", colors: ["#8656e8", "#32116f"], hue: 285, animated: false },
+  { id: 6, name: "المحيط", colors: ["#2478bd", "#10345f"], hue: 190, animated: true },
+  { id: 7, name: "الورود", colors: ["#e56ca9", "#8d286d"], hue: 335, animated: false },
+  { id: 8, name: "البركان", colors: ["#dc5b2c", "#74220f"], hue: 10, animated: true },
+  { id: 9, name: "الفضاء", colors: ["#5362a8", "#1b1b4e"], hue: 250, animated: false },
+  ...Array.from({ length: 90 }, (_, i) => {
+    const hue = (i * 37 + 13) % 360;
+    const light = 42 + (i % 4) * 4;
+    return {
+      id: i + 10,
+      name: ["شفق", "مجرة", "زمرد", "لؤلؤ", "عقيق", "نيون", "ملكي", "سماوي", "كريستال", "أسطوري"][i % 10] + " " + (i + 1),
+      colors: [`hsl(${hue} 72% ${light}%)`, `hsl(${(hue + 48) % 360} 74% 19%)`],
+      hue,
+      animated: i % 2 === 0,
+    };
+  }),
+];
 export type FeatureGrant = { features: string[]; level: number; issuedAt: number; expiresAt: number; codeId?: string };
 export const initial = {
   name: "",
   face: "/a0.webp",
   coins: 0,
+  totalScore: 0,
   level: 1,
   won: [] as number[],
   sound: true,
@@ -205,7 +220,7 @@ export function load(): Player {
       ...initial,
       ...JSON.parse(localStorage.getItem("kingdom") || "{}"),
     };
-    return { ...initial, ...p, inventory: powers.map((_, i) => p.inventory[i] ?? 0), grants: Array.isArray(p.grants) ? p.grants : [], theme: Number.isInteger(p.theme) && p.theme >= 0 && p.theme < themes.length ? p.theme : 0 };
+    return { ...initial, ...p, inventory: powers.map((_, i) => p.inventory[i] ?? 0), grants: Array.isArray(p.grants) ? p.grants : [], theme: Number.isInteger(p.theme) && p.theme >= 0 && p.theme < themes.length ? p.theme : 0, totalScore: Number(p.totalScore || 0) };
   } catch {
     return initial;
   }
