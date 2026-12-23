@@ -120,6 +120,7 @@ export default function App() {
     [clockNow, setClockNow] = useState(Date.now()),
     [loginStreak, setLoginStreak] = useState(() => { try { return JSON.parse(localStorage.getItem("kingdom_login_streak") || '{"count":0,"last":""}'); } catch { return {count:0,last:""}; } }),
     [wheelPrize, setWheelPrize] = useState<number | null>(null),
+    [wheelSpinning, setWheelSpinning] = useState(false),
     [wheelDone, setWheelDone] = useState(() => localStorage.getItem("kingdom_wheel_claimed") === today()),
     [ownedThemes, setOwnedThemes] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_owned_themes") || "[0]"); } catch { return [0]; } }),
     [weeklyData, setWeeklyData] = useState(() => { const now=new Date(); const monday=new Date(now); monday.setHours(0,0,0,0); monday.setDate(now.getDate()-((now.getDay()+6)%7)); const week=monday.toISOString().slice(0,10); try { const saved=JSON.parse(localStorage.getItem("kingdom_weekly")||"null"); return saved?.week===week?saved:{week,startWins:p.won.length,claimed:false}; } catch { return {week,startWins:p.won.length,claimed:false}; } });
@@ -302,14 +303,17 @@ export default function App() {
     catch(e){toast(e instanceof Error?e.message:"تعذر حفظ الإعدادات");}
   }
   function spinWheel() {
-    if (wheelDone) return toast("لقد استخدمت عجلة الحظ اليوم، عد غدًا");
+    if (wheelDone || wheelSpinning) return toast("لقد استخدمت فرصتك اليوم أو أن العجلة تدور");
     const prizes=[3,5,8,10,15,20,30,50];
     const prize=prizes[Math.floor(Math.random()*prizes.length)];
-    localStorage.setItem("kingdom_wheel_claimed",today());
-    setWheelDone(true); setWheelPrize(prize);
-    change({coins:p.coins+prize});
-    toast(`مبروك! ربحت ${prize} عملة`);
-    if(p.sound)sound("win");
+    setWheelSpinning(true);
+    window.setTimeout(() => {
+      localStorage.setItem("kingdom_wheel_claimed",today());
+      setWheelDone(true); setWheelPrize(prize); setWheelSpinning(false);
+      setP(current => ({...current, coins:current.coins+prize}));
+      toast(`مبروك! ربحت ${prize} عملة`);
+      if(p.sound)sound("win");
+    }, 2600);
   }
   function buyTheme(id:number,cost:number) {
     if(ownedThemes.includes(id)){change({theme:id});return toast("تم تطبيق المظهر");}
@@ -433,7 +437,7 @@ export default function App() {
     notifications: (
       <div className="announcement-list">
         {visibleAnnouncements.length > 0 && <div className="notification-toolbar"><span>رسائل الإشعارات ({visibleAnnouncements.length})</span><button type="button" className="delete-all-notifications" onClick={clearAnnouncements}>حذف جميع الإشعارات</button></div>}
-        {!notificationPrefs.enabled ? <div className="notice">الإشعارات متوقفة. يمكنك تفعيلها من إعدادات الإشعارات في صفحة الإعدادات.</div> : visibleAnnouncements.length ? visibleAnnouncements.map(item => (
+        {visibleAnnouncements.length ? visibleAnnouncements.map(item => (
           <article className="announcement-card" key={item.id} role="button" tabIndex={0} onClick={() => openAnnouncement(item)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAnnouncement(item);}}}>
             <button type="button" className="delete-notification" aria-label={`حذف إشعار ${item.title}`} title="حذف الإشعار" onClick={e=>{e.stopPropagation();deleteAnnouncement(item.id);}}>حذف <span aria-hidden="true">×</span></button>
             <div className="announcement-top"><span className="announcement-kind">{item.category || "تحديث جديد"}</span><time>{item.date || ""}</time></div>
@@ -652,7 +656,7 @@ export default function App() {
         <p>10 ثيمات تغيّر ألوان واجهات اللعبة مع حفظ اختيارك تلقائيًا.</p>
         <div className="theme-grid">
           {themes.map((t) => (
-            <button key={t.id} className={`theme-choice ${p.theme === t.id ? "selected-theme" : ""}`} onClick={() => { const needed:Record<number,string>={1:"themeEmerald",2:"themeIce",3:"themeRuby",4:"themeGold",9:"themeSpace"}; if(needed[t.id]&&!hasFeature(needed[t.id]))return toast("هذا الثيم يحتاج إلى كود تفعيل"); change({ theme: t.id }); }} style={{ background: `linear-gradient(145deg,${t.colors[0]},${t.colors[1]})` }}>
+            <button key={t.id} className={`theme-choice ${p.theme === t.id ? "selected-theme" : ""}`} onClick={() => { const needed:Record<number,string>={1:"themeEmerald",2:"themeIce",3:"themeRuby",4:"themeGold",9:"themeSpace"}; if(needed[t.id]&&!hasFeature(needed[t.id])&&!ownedThemes.includes(t.id))return toast("هذا الثيم يحتاج إلى شرائه من متجر المظاهر أو كود تفعيل"); change({ theme: t.id }); }} style={{ background: `linear-gradient(145deg,${t.colors[0]},${t.colors[1]})` }}>
               <span>✦</span><b>{t.name}</b>{p.theme === t.id && <Check />}
             </button>
           ))}
@@ -812,10 +816,10 @@ export default function App() {
     ),
     wheel: (
       <>
-        <div className="wheel-stage"><div className="wheel-disc">💎 ✦ 👑 ✦ 💰 ✦ ⭐ ✦</div><div className="wheel-pointer">▼</div></div>
+        <div className="wheel-stage"><div className={`wheel-disc ${wheelSpinning ? "wheel-spinning" : ""}`}>💎 ✦ 👑 ✦ 💰 ✦ ⭐ ✦</div><div className="wheel-pointer">▼</div></div>
         <h3>{wheelPrize===null?"جرّب حظك واربح العملات":"مبروك! ربحت "+wheelPrize+" عملة"}</h3>
         <p>فرصة واحدة يوميًا، والجوائز من ٣ إلى ٥٠ عملة.</p>
-        <button className="action green" disabled={wheelDone} onClick={spinWheel}>{wheelDone?"استخدمت فرصتك اليوم":"لف العجلة الآن"}</button>
+        <button className="action green" disabled={wheelDone || wheelSpinning} onClick={spinWheel}>{wheelSpinning?"العجلة تدور…":wheelDone?"استخدمت فرصتك اليوم":"لف العجلة الآن"}</button>
         {wheelDone&&<p className="notice">تتجدد فرصتك عند بداية يوم جديد على جهازك.</p>}
       </>
     ),
@@ -908,7 +912,7 @@ export default function App() {
               </span>
             </button>
             <div className="tools" dir="ltr">
-              <button className="orb notification-orb" aria-label="الإشعارات" onClick={() => menu("notifications")} disabled={!notificationPrefs.enabled} title={notificationPrefs.enabled ? "الإشعارات" : "الإشعارات متوقفة من إعداداتك"}>
+              <button className="orb notification-orb" aria-label="الإشعارات" onClick={() => menu("notifications")} title="الإشعارات والرسائل">
                 <Bell />
                 {unreadAnnouncements > 0 && <b className="notification-count">{unreadAnnouncements > 9 ? "9+" : unreadAnnouncements}</b>}
               </button>
