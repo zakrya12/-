@@ -121,6 +121,7 @@ export default function App() {
     [loginStreak, setLoginStreak] = useState(() => { try { return JSON.parse(localStorage.getItem("kingdom_login_streak") || '{"count":0,"last":""}'); } catch { return {count:0,last:""}; } }),
     [wheelPrize, setWheelPrize] = useState<number | null>(null),
     [wheelSpinning, setWheelSpinning] = useState(false),
+    [wheelRotation, setWheelRotation] = useState(0),
     [wheelDone, setWheelDone] = useState(() => localStorage.getItem("kingdom_wheel_claimed") === today()),
     [ownedThemes, setOwnedThemes] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_owned_themes") || "[0]"); } catch { return [0]; } }),
     [weeklyData, setWeeklyData] = useState(() => { const now=new Date(); const monday=new Date(now); monday.setHours(0,0,0,0); monday.setDate(now.getDate()-((now.getDay()+6)%7)); const week=monday.toISOString().slice(0,10); try { const saved=JSON.parse(localStorage.getItem("kingdom_weekly")||"null"); return saved?.week===week?saved:{week,startWins:p.won.length,claimed:false}; } catch { return {week,startWins:p.won.length,claimed:false}; } });
@@ -161,7 +162,7 @@ export default function App() {
     try { const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext; if (!AudioContextClass) return; const ctx = new AudioContextClass(); const now = ctx.currentTime; [740, 990].forEach((frequency, index) => { const oscillator=ctx.createOscillator(); const gain=ctx.createGain(); oscillator.type="sine"; oscillator.frequency.value=frequency; gain.gain.setValueAtTime(0.0001,now+index*0.13); gain.gain.exponentialRampToValueAtTime(0.12,now+index*0.13+0.025); gain.gain.exponentialRampToValueAtTime(0.0001,now+index*0.13+0.19); oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(now+index*0.13); oscillator.stop(now+index*0.13+0.2); }); window.setTimeout(()=>void ctx.close(),700); } catch {}
   }
   function saveNotificationChoice(enabled:boolean,sound:boolean) { setNotificationPrefs({enabled,sound}); localStorage.setItem("kingdom_notification_prefs",JSON.stringify({enabled,sound})); setShowNotificationSetup(false); if(enabled&&sound) playNotificationTone(); }
-  function openAnnouncement(item:Announcement) { setReadAnnouncementIds(ids=>ids.includes(item.id)?ids:[...ids,item.id]); if(item.target==="maps" || item.level) menu("maps"); else if(item.target==="shop") menu("shop"); }
+  function openAnnouncement(item:Announcement) { setReadAnnouncementIds(ids=>ids.includes(item.id)?ids:[...ids,item.id]); if(item.target==="maps" || item.level) menu("maps"); else if(item.target==="shop") menu("shop"); else toast("تم فتح الرسالة وقراءتها"); }
   useEffect(() => {
     fetch(KINGDOM_API_URL+"?action=config",{headers:{apikey:KINGDOM_PUBLIC_KEY}}).then(async r=>{if(!r.ok)throw new Error("config");return r.json();}).then(data=>{if(data.settings)setGameSettings(v=>({...v,...data.settings}));}).catch(()=>{});
     kingdomApi({action:"player",player_id:kingdomPlayerId()}).then(data=>{const grants=(data.grants||[]).map((g:any,i:number)=>({codeId:"server-"+g.feature_key+"-"+i,features:[g.feature_key],level:Number(g.level||0),issuedAt:Date.now(),expiresAt:new Date(g.expires_at).getTime()}));if(grants.length)setP(a=>({...a,grants:[...a.grants.filter(x=>x.expiresAt>Date.now()),...grants]}));}).catch(()=>{});
@@ -194,7 +195,6 @@ export default function App() {
     return () => { active = false; controller.abort(); };
   }, [page]);
   function menu(s: string) {
-    if (s === "notifications") setReadAnnouncementIds(ids => [...new Set([...ids,...announcements.map(item => item.id)])]);
     if(s==="shop"&&!gameSettings.shop_open){toast("المتجر مغلق حاليًا من الإدارة");return;}
     if(s==="maps"&&!gameSettings.levels_open){toast("خريطة المستويات مغلقة حاليًا");return;}
     open(s);
@@ -323,15 +323,16 @@ export default function App() {
   function spinWheel() {
     if (wheelDone || wheelSpinning) return toast("لقد استخدمت فرصتك اليوم أو أن العجلة تدور");
     const prizes=[3,5,8,10,15,20,30,50];
-    const prize=prizes[Math.floor(Math.random()*prizes.length)];
-    setWheelSpinning(true);
+    const prizeIndex=Math.floor(Math.random()*prizes.length), prize=prizes[prizeIndex];
+    setWheelPrize(null); setWheelSpinning(true);
+    setWheelRotation(current=>current+1800+(360-(prizeIndex*45+22.5)));
     window.setTimeout(() => {
       localStorage.setItem("kingdom_wheel_claimed",today());
       setWheelDone(true); setWheelPrize(prize); setWheelSpinning(false);
       setP(current => ({...current, coins:current.coins+prize}));
       toast(`مبروك! ربحت ${prize} عملة`);
       if(p.sound)sound("win");
-    }, 2600);
+    }, 3600);
   }
   function buyTheme(id:number,cost:number) {
     if(ownedThemes.includes(id)){change({theme:id});return toast("تم تطبيق المظهر");}
@@ -674,7 +675,7 @@ export default function App() {
         <p>10 ثيمات تغيّر ألوان واجهات اللعبة مع حفظ اختيارك تلقائيًا.</p>
         <div className="theme-grid">
           {themes.map((t) => (
-            <button key={t.id} className={`theme-choice ${p.theme === t.id ? "selected-theme" : ""}`} onClick={() => { const needed:Record<number,string>={1:"themeEmerald",2:"themeIce",3:"themeRuby",4:"themeGold",9:"themeSpace"}; if(needed[t.id]&&!hasFeature(needed[t.id])&&!ownedThemes.includes(t.id))return toast("هذا الثيم يحتاج إلى شرائه من متجر المظاهر أو كود تفعيل"); change({ theme: t.id }); }} style={{ background: `linear-gradient(145deg,${t.colors[0]},${t.colors[1]})` }}>
+            <button key={t.id} className={`theme-choice ${p.theme === t.id ? "selected-theme" : ""}`} onClick={() => { const needed:Record<number,string>={1:"themeEmerald",2:"themeIce",3:"themeRuby",4:"themeGold",9:"themeSpace"}; if(t.id!==0&&!ownedThemes.includes(t.id)&&!(needed[t.id]&&hasFeature(needed[t.id])))return toast("هذا المظهر غير مفتوح؛ افتحه أولًا من متجر المظاهر"); change({ theme: t.id }); }} style={{ background: `linear-gradient(145deg,${t.colors[0]},${t.colors[1]})` }}>
               <span>✦</span><b>{t.name}</b>{p.theme === t.id && <Check />}
             </button>
           ))}
@@ -825,18 +826,19 @@ export default function App() {
           ["ملك الجواهر", "أكمل 75 مستوى", p.won.length >= 75, 75],
           ["أسطورة الجواهر", "أكمل 103 مستويات", p.won.length >= 103, 103],
         ].map(([title, desc, done], i) => (
-          <div className="row" key={i}>
-            <div><b>{title}</b><small>{desc}</small></div>
-            <span>{done ? "🏆 مكتمل" : "🔒 غير مكتمل"}</span>
+          <div className={`achievement-row ${done ? "achievement-done" : ""}`} key={i}>
+            <span className="achievement-medal">{done ? "🏆" : "🔒"}</span>
+            <div><b>{title}</b><small>{desc}</small><div className="achievement-track"><span style={{width:Math.min(100,p.won.length/Number([1,5,10,25,50,75,103][i])*100)+"%"}} /></div></div>
+            <strong>{done ? "مكتمل" : `${Math.min(p.won.length,Number([1,5,10,25,50,75,103][i]))}/${[1,5,10,25,50,75,103][i]}`}</strong>
           </div>
         ))}
       </>
     ),
     wheel: (
       <>
-        <div className="wheel-stage"><div className={`wheel-disc ${wheelSpinning ? "wheel-spinning" : ""}`}>💎 ✦ 👑 ✦ 💰 ✦ ⭐ ✦</div><div className="wheel-pointer">▼</div></div>
+        <div className="wheel-stage"><div className={`wheel-disc ${wheelSpinning ? "wheel-spinning" : ""}`} style={{transform:`rotate(${wheelRotation}deg)`}}>{[3,5,8,10,15,20,30,50].map((value,i)=><span className="wheel-label" key={value} style={{transform:`rotate(${i*45}deg) translateY(-78px) rotate(${-i*45}deg)`}}>{value} 💎</span>)}</div><div className="wheel-pointer">▼</div></div>
         <h3>{wheelPrize===null?"جرّب حظك واربح العملات":"مبروك! ربحت "+wheelPrize+" عملة"}</h3>
-        <p>فرصة واحدة يوميًا، والجوائز من ٣ إلى ٥٠ عملة.</p>
+        <p>فرصة واحدة يوميًا. تدور العجلة وتتوقف على الجائزة التي تُضاف إلى رصيدك مباشرة.</p>
         <button className="action green" disabled={wheelDone || wheelSpinning} onClick={spinWheel}>{wheelSpinning?"العجلة تدور…":wheelDone?"استخدمت فرصتك اليوم":"لف العجلة الآن"}</button>
         {wheelDone&&<p className="notice">تتجدد فرصتك عند بداية يوم جديد على جهازك.</p>}
       </>
@@ -867,8 +869,9 @@ export default function App() {
     ),
     ranking: (
       <>
-        <div className="demo"><Users /></div>
-        <h3>أبطال مملكة الجواهر</h3>
+        <div className="hero-trophy"><Trophy /></div>
+        <h3>قاعة أبطال مملكة الجواهر</h3>
+        <p className="hero-subtitle">تابع تقدمك، ونافس الأبطال على إكمال المستويات وجمع النقاط.</p>
         <div className="row"><span>حالة الترتيب العالمي</span><b>{leaderState === "live" ? "متصل" : leaderState === "loading" ? "جارٍ الاتصال…" : "غير مفعّل"}</b></div>
         {leaderState === "live" ? (
           leaders.length ? leaders.map((player, i) => (
@@ -883,10 +886,10 @@ export default function App() {
             <button className="action green" onClick={() => { setLeaderState("loading"); fetch("/api/leaderboard", { headers: { Accept: "application/json" } }).then(async r => { if (!r.ok) throw new Error("offline"); return r.json(); }).then(data => { setLeaders(Array.isArray(data.players) ? data.players : []); setLeaderState("live"); }).catch(() => setLeaderState("offline")); }}>إعادة المحاولة</button>
           </>
         )}
-        <h3>إحصائياتك على هذا الجهاز</h3>
-        <div className="row"><span>المستوى</span><b>{p.level}</b></div>
-        <div className="row"><span>المستويات المكتملة</span><b>{p.won.length}</b></div>
-        <div className="row"><span>العملات</span><Coin>{p.coins}</Coin></div>
+        <h3>بطاقتك البطولية</h3>
+        <div className="hero-player-card"><img src={p.face} alt="" /><div><b>{p.name || "بطل جديد"}</b><small>المستوى {p.level} من 103</small></div><Trophy /></div>
+        <div className="hero-stats-grid"><div><b>{p.won.length}</b><small>مستوى مكتمل</small></div><div><b>{p.coins}</b><small>عملة</small></div><div><b>{Math.round(p.won.length/103*100)}%</b><small>نسبة الإنجاز</small></div></div>
+        <div className="hero-progress"><span style={{width:Math.min(100,p.won.length/103*100)+"%"}} /></div>
       </>
     ),
   };
