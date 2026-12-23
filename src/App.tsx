@@ -134,7 +134,8 @@ export default function App() {
   const timer = useRef(0),
     clicks = useRef(0),
     knownAnnouncementIds = useRef<string[] | null>(null),
-    audio = useRef<HTMLAudioElement>(null);
+    audio = useRef<HTMLAudioElement>(null),
+    wheelTimer = useRef<number | null>(null);
   const update = (fn: (a: Player) => Player) =>
     setP((a) => fn(a.day.date === today() ? a : { ...a, day: daily() }));
   const change = (patch: Partial<Player>) =>
@@ -147,6 +148,7 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("kingdom", JSON.stringify(p));
   }, [p]);
+  useEffect(() => () => { if (wheelTimer.current !== null) window.clearTimeout(wheelTimer.current); }, []);
   useEffect(() => { localStorage.setItem("kingdom_owned_themes", JSON.stringify(ownedThemes)); }, [ownedThemes]);
   useEffect(() => { if(customLook && customLook.expiresAt>Date.now()) localStorage.setItem("kingdom_custom_look",JSON.stringify(customLook)); else localStorage.removeItem("kingdom_custom_look"); }, [customLook]);
   useEffect(() => { if(!customLook)return; const delay=Math.max(0,customLook.expiresAt-Date.now()); const timer=window.setTimeout(()=>{setCustomLook(null);toast("انتهت مدة المظهر المخصص وعاد مظهرك السابق");},delay); return ()=>window.clearTimeout(timer); },[customLook]);
@@ -330,18 +332,28 @@ export default function App() {
     window.prompt("انسخ رابط اللعبة:", url);
   }
   function spinWheel() {
-    if (wheelDone || wheelSpinning) return toast("لقد استخدمت فرصتك اليوم أو أن العجلة تدور");
+    if (wheelDone || wheelSpinning) return;
+    if (wheelTimer.current !== null) window.clearTimeout(wheelTimer.current);
     const prizes=[3,5,8,10,15,20,30,50];
     const prizeIndex=Math.floor(Math.random()*prizes.length), prize=prizes[prizeIndex];
-    setWheelPrize(null); setWheelSpinning(true);
-    setWheelRotation(current=>{const currentAngle=((current%360)+360)%360;const targetAngle=(360-(prizeIndex*45+22.5)+360)%360;const correction=(targetAngle-currentAngle+360)%360;return current+1800+correction;});
-    window.setTimeout(() => {
+    setWheelPrize(null);
+    setWheelSpinning(true);
+    setWheelRotation(current=>{
+      const currentAngle=((current%360)+360)%360;
+      const targetAngle=(360-(prizeIndex*45+22.5)+360)%360;
+      const correction=(targetAngle-currentAngle+360)%360;
+      return current+1440+correction;
+    });
+    wheelTimer.current=window.setTimeout(()=>{
+      wheelTimer.current=null;
       localStorage.setItem("kingdom_wheel_claimed",today());
-      setWheelDone(true); setWheelPrize(prize); setWheelSpinning(false);
-      setP(current => ({...current, coins:current.coins+prize}));
+      setWheelDone(true);
+      setWheelPrize(prize);
+      setWheelSpinning(false);
+      setP(current=>({...current,coins:current.coins+prize}));
       toast(`مبروك! ربحت ${prize} عملة`);
       if(p.sound)sound("win");
-    }, 3600);
+    },2900);
   }
   function buyTheme(id:number,cost:number) {
     if(ownedThemes.includes(id)){change({theme:id});return toast("تم تطبيق المظهر");}
