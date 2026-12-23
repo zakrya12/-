@@ -255,6 +255,9 @@ export default function Round({
         (dx + dy) % 2 === 0,
         i % 7 === 3 || Math.floor(i / 7) === 3,
         dx === dy || dx + dy === 6,
+        dx === 0 || dy === 0,
+        Math.max(dx, dy) <= 2,
+        dx === dy || dx + dy === 6,
       ][tier];
       if (main && bonus) extra += 10;
       return main || bonus ? [i] : [];
