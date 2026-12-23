@@ -1572,3 +1572,43 @@ select {
 .boosts .product-icon{font-size:27px}
 .boosts .category-icon{font-size:18px}
 .shop-power-card:active .product-icon{transform:scale(.9) rotate(-7deg)}
+
+
+/* Shop art: unique SVG illustration for every category/product */
+.shop-svg-icon{display:inline-block;overflow:visible;flex:none}
+.shop-svg-icon use{pointer-events:none}
+.shop-power-art .shop-svg-icon{width:104px;height:104px;filter:drop-shadow(0 7px 7px #17052d88);animation:shop-art-float 3s ease-in-out infinite}
+.shop-category .category-icon{width:28px;height:28px;filter:drop-shadow(0 2px 3px #17052d66)}
+.shop-category-intro>.category-icon{width:52px;height:52px;filter:drop-shadow(0 5px 7px #17052d88)}
+.shop-products .shop-power-card{isolation:isolate}
+.shop-power-art{position:relative;overflow:hidden}
+.shop-power-art:before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,#fff5 0%,transparent 68%);z-index:-1}
+.shop-power-card:active .shop-svg-icon{transform:scale(.86) rotate(-8deg)}
+@keyframes shop-art-float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+
+/* Visible in-board casting effect, with a distinct palette and motion per shop category */
+.power-cast{position:absolute;z-index:8;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;pointer-events:none;overflow:hidden;background:radial-gradient(circle,#ffffff55 0%,#16052d66 48%,transparent 78%);animation:power-cast-show 1.05s ease-out both}
+.power-cast .shop-svg-icon{width:min(34vw,150px);height:min(34vw,150px);filter:drop-shadow(0 0 18px var(--cast-glow,#fff))}
+.power-cast strong,.power-cast small{padding:4px 12px;border-radius:999px;background:#18072dcc;color:#fff;text-shadow:0 2px 4px #000;font-weight:900}
+.power-cast strong{font-size:clamp(16px,4vw,24px);border:1px solid var(--cast-glow,#fff)}
+.power-cast small{font-size:clamp(11px,2.7vw,15px)}
+.power-cast-ring{position:absolute;width:min(78vw,330px);aspect-ratio:1;border:5px solid var(--cast-glow,#fff);border-radius:50%;box-shadow:0 0 22px var(--cast-glow,#fff),inset 0 0 24px var(--cast-glow,#fff);animation:power-ring-burst .95s ease-out both}
+.power-cast-tier-0{--cast-glow:#e9c7ff}
+.power-cast-tier-1{--cast-glow:#67e8f9;background:radial-gradient(circle,#cffafe66,#0369a155 50%,transparent 78%)}
+.power-cast-tier-2{--cast-glow:#f0abfc;background:radial-gradient(circle,#fae8ff66,#7e22ce55 50%,transparent 78%)}
+.power-cast-tier-3{--cast-glow:#5eead4;background:radial-gradient(circle,#ccfbf166,#0f766e55 50%,transparent 78%)}
+.power-cast-tier-4{--cast-glow:#fde68a;background:radial-gradient(circle,#fef3c766,#a1620755 50%,transparent 78%)}
+.power-cast-tier-5{--cast-glow:#fb923c;background:radial-gradient(circle,#ffedd566,#c2410c66 50%,transparent 78%)}
+.power-cast-tier-6{--cast-glow:#86efac;background:radial-gradient(circle,#dcfce766,#15803d55 50%,transparent 78%)}
+.power-cast-tier-7{--cast-glow:#7dd3fc;background:radial-gradient(circle,#e0f2fe66,#0369a155 50%,transparent 78%)}
+.power-cast-tier-8{--cast-glow:#c4b5fd;background:radial-gradient(circle,#ede9fe66,#6d28d955 50%,transparent 78%)}
+.power-cast-tier-9{--cast-glow:#fde047;background:radial-gradient(circle,#fef9c366,#ca8a0455 50%,transparent 78%)}
+.power-cast-tier-10{--cast-glow:#a78bfa;background:radial-gradient(circle,#ede9fe66,#4c1d9555 50%,transparent 78%)}
+.power-cast-tier-11{--cast-glow:#facc15;background:radial-gradient(circle,#fef9c366,#854d0e55 50%,transparent 78%)}
+.power-cast-tier-12{--cast-glow:#67e8f9;background:radial-gradient(circle,#cffafe66,#0e749055 50%,transparent 78%)}
+.power-cast-tier-13{--cast-glow:#cbd5e1;background:radial-gradient(circle,#f8fafc66,#33415566 50%,transparent 78%)}
+.power-cast-tier-14{--cast-glow:#5eead4;background:radial-gradient(circle,#ccfbf166,#0f766e55 50%,transparent 78%)}
+.power-cast-tier-15{--cast-glow:#f87171;background:radial-gradient(circle,#fff1f266,#991b1b66 50%,transparent 78%)}
+@keyframes power-cast-show{0%{opacity:0;transform:scale(.45)}18%{opacity:1;transform:scale(1.06)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}
+@keyframes power-ring-burst{0%{opacity:0;transform:scale(.12)}25%{opacity:1}100%{opacity:0;transform:scale(1.55)}}
+@media(prefers-reduced-motion:reduce){.power-cast,.power-cast-ring,.shop-power-art .shop-svg-icon{animation:none}}
