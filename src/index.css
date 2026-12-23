@@ -1487,3 +1487,16 @@ select {
 /* تحسين أداء عجلة الحظ على أجهزة أندرويد */
 .wheel-disc.wheel-spinning{filter:none!important;will-change:transform;transition-timing-function:cubic-bezier(.12,.72,.18,1)!important}
 .wheel-label{pointer-events:none;backface-visibility:hidden}
+
+/* قفل إصلاحات عجلة الحظ: خروج واضح وأداء أخف على الهواتف */
+.panel.wheel{position:relative}
+.panel.wheel .heading{position:relative;z-index:20;display:flex;align-items:center;justify-content:center;min-height:76px;padding:10px 66px 10px 18px}
+.panel.wheel .heading .orb{position:absolute!important;right:12px;top:50%;transform:translateY(-50%);z-index:30;flex:0 0 auto;pointer-events:auto;touch-action:manipulation}
+.panel.wheel .heading h2{position:static;max-width:100%;margin:0;padding:5px 8px;border:0;box-shadow:none;pointer-events:none}
+.panel.wheel .heading h2:after{display:none}
+.panel.wheel .inside{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.panel.wheel .wheel-stage{contain:layout paint;transform:translateZ(0)}
+.panel.wheel .wheel-disc{animation:none!important;transition:transform 2.25s cubic-bezier(.12,.72,.18,1)!important;filter:none!important;box-shadow:0 0 0 4px #4c1d95,0 0 12px #e9c65c55!important}
+.panel.wheel .wheel-disc.wheel-spinning{animation:none!important;filter:none!important}
+.panel.wheel .wheel-label{ text-shadow:0 1px 2px #16052d!important}
+@media(max-width:420px){.panel.wheel .heading{min-height:70px;padding-right:60px}.panel.wheel .heading .orb{right:9px;width:42px;height:42px}.panel.wheel .heading h2{font-size:clamp(19px,5.3vw,27px)}}
