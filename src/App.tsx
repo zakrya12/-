@@ -227,7 +227,10 @@ export default function App() {
       wheelTimer.current = null;
     }
     setWheelSpinning(false);
-    menu(page === "unlock" ? "settings" : "");
+    confirm(-1);
+    showTab(0);
+    next(0);
+    open(page === "unlock" ? "settings" : "");
   }
   useEffect(() => {
     const handle = (e: KeyboardEvent) => {
@@ -931,11 +934,15 @@ export default function App() {
       data-theme={p.theme}
       style={{ ["--theme-a" as string]: themes[p.theme]?.colors[0] || "#783cc1", ["--theme-b" as string]: themes[p.theme]?.colors[1] || "#431889" } as React.CSSProperties} data-theme-animated={themes[p.theme]?.animated?"true":"false"}
       onClickCapture={(e) => {
-        if (
-          p.sound &&
-          (e.target as HTMLElement).closest("button:not(.board button)")
-        )
-          sound();
+        // لا تسمح لأي خطأ في مؤثر الصوت أو محدد CSS بإلغاء حدث الزر نفسه.
+        try {
+          const target = e.target instanceof Element ? e.target : null;
+          if (p.sound && target?.closest("button") && !target.closest(".board button")) {
+            try { sound(); } catch (error) { console.warn("Game sound unavailable", error); }
+          }
+        } catch (error) {
+          console.warn("Button sound handler skipped", error);
+        }
       }}
     >
       <audio
