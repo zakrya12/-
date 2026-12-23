@@ -1521,3 +1521,10 @@ select {
   .heading .orb { z-index: 50 !important; pointer-events: auto !important; }
   .wheel-stage:before, .wheel-stage:after { pointer-events: none !important; }
 }
+
+/* متجر موحد بفئات قابلة للتمرير على الهاتف */
+.shop-quantity{justify-content:center;margin:4px 0 10px}
+.shop-category-strip{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:7px 2px 13px;margin:0 -2px 12px;scrollbar-width:thin;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.shop-category{flex:0 0 auto;min-height:40px;padding:7px 14px;border:1px solid #d8b7ff;border-radius:22px;background:#32145f;color:#fff;font:inherit;font-size:14px;white-space:nowrap;touch-action:pan-x}
+.shop-category.active{color:#321044;background:linear-gradient(135deg,#fff0a1,#e7b94f);border-color:#fff5c5;box-shadow:0 0 0 2px #6b3ca2,0 3px 8px #1a073b88}
+@media(max-width:420px){.shop-category{font-size:13px;padding:6px 12px}.shop-category-strip{gap:6px}}
