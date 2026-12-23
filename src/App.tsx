@@ -431,26 +431,27 @@ export default function App() {
             <div className="quantity shop-quantity">
               <b>{powers.length.toLocaleString("ar-SA")} منتجًا متاحًا</b>
             </div>
-            <div className="shop-category-strip" role="tablist" aria-label="أقسام متجر المساعدات">
-              {modes.map(([n], i) => (
+            <div className={`shop-category-strip shop-category-theme-${pack}`} role="tablist" aria-label="أقسام متجر المساعدات">
+              {modes.map(([n, description, icon], i) => (
                 <button type="button" role="tab" aria-selected={pack === i} key={n}
                   className={pack === i ? "shop-category active" : "shop-category"}
                   onClick={() => { choosePack(i); confirm(-1); }}>
-                  {n}
+                  <Icon id={icon} />
+                  <span>{n}</span>
                 </button>
               ))}
             </div>
-            <div className="products">
+            <div className={`shop-category-intro shop-category-theme-${pack}`}>
+              <Icon id={modes[pack][2]} />
+              <div><strong>قسم {modes[pack][0]}</strong><small>{modes[pack][1]}</small></div>
+              <span>15 قدرة متخصصة</span>
+            </div>
+            <div className={`products shop-products shop-category-theme-${pack}`}>
               {powers.map(
                 ([title, desc, img, price], i) =>
                   Math.floor(i / 15) === pack && (
-                    <button key={i} onClick={() => confirm(i)}>
-                      <Icon id={img} />
-                      {pack > 0 && (
-                        <div className="mode">
-                          <Icon id={modes[pack][2]} />
-                        </div>
-                      )}
+                    <button className={`shop-power-card shop-power-${pack}`} key={i} onClick={() => confirm(i)}>
+                      <div className="shop-power-art"><Icon id={img} /></div>
                       <strong>{title}</strong>
                       <small>{desc}</small>
                       <Coin>{price}</Coin>
