@@ -1456,7 +1456,7 @@ select {
 .notifications .announcement-card p{max-width:100%;white-space:pre-line;overflow-wrap:anywhere;word-break:normal}
 .notification-toolbar{position:sticky;top:-12px;z-index:3;background:#34145feF;backdrop-filter:blur(8px)}
 .wheel-stage{width:min(72vw,320px);max-width:320px;aspect-ratio:1;isolation:isolate}
-.wheel-disc{border-width:11px;background:conic-gradient(#7c3aed 0 45deg,#f59e0b 45deg 90deg,#0e7490 90deg 135deg,#be185d 135deg 180deg,#15803d 180deg 225deg,#7c3aed 225deg 270deg,#f59e0b 270deg 315deg,#0e7490 315deg)!important;transition:transform 3.6s cubic-bezier(.12,.72,.18,1)!important;animation:none!important;will-change:transform}
+.wheel-disc{border-width:11px;background:conic-gradient(#7c3aed 0 45deg,#f59e0b 45deg 90deg,#0e7490 90deg 135deg,#be185d 135deg 180deg,#15803d 180deg 225deg,#7c3aed 225deg 270deg,#f59e0b 270deg 315deg,#0e7490 315deg)!important;transition:transform 2.8s cubic-bezier(.12,.72,.18,1)!important;animation:none!important;transform-origin:50% 50%;backface-visibility:hidden;transform:translateZ(0);contain:layout paint}
 .wheel-disc.wheel-spinning{animation:none!important;filter:drop-shadow(0 0 18px #ffe18a)}
 .wheel-label{width:44%;margin-left:-22%;margin-top:-12px;font-size:clamp(12px,3.2vw,17px);line-height:1.2;pointer-events:none}
 .wheel-pointer{top:-21px;font-size:42px;filter:drop-shadow(0 2px 2px #18052f)}
@@ -1483,3 +1483,7 @@ select {
 
 .heading h2{position:relative;max-width:75%;padding:5px 14px;border:2px solid #ffe18a;border-radius:14px;box-shadow:0 0 0 2px #57268d,0 0 18px #b18aff66,inset 0 0 10px #fff2;text-align:center}
 .heading h2:after{content:"";position:absolute;inset:-4px;border:2px solid transparent;border-radius:17px;background:conic-gradient(from 0deg,#ffe18a,#a78bfa,#67e8f9,#f472b6,#ffe18a) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:headingBorderFlow 4s linear infinite;pointer-events:none}
+
+/* تحسين أداء عجلة الحظ على أجهزة أندرويد */
+.wheel-disc.wheel-spinning{filter:none!important;will-change:transform;transition-timing-function:cubic-bezier(.12,.72,.18,1)!important}
+.wheel-label{pointer-events:none;backface-visibility:hidden}
