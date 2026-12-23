@@ -304,21 +304,18 @@ export default function App() {
   }
   async function shareGameInvite() {
     const url = "https://kingdom-of-gems.onrender.com";
-    const text = `انضم إليّ في مملكة الجواهر 💎 ${url}`;
-    try {
-      if (navigator.share) { await navigator.share({ title: "مملكة الجواهر", text, url }); return; }
-      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); toast("تم نسخ دعوة اللعبة، أرسلها لأصدقائك"); return; }
-      window.prompt("انسخ رابط دعوة اللعبة:", url);
-    } catch (error) {
-      if (error instanceof Error && error.name !== "AbortError") toast("تعذرت المشاركة؛ استخدم زر نسخ الرابط");
+    const text = `انضم إليّ في مملكة الجواهر 💎\\n${url}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: "مملكة الجواهر", text, url }); return; }
+      catch (error) { if (error instanceof Error && error.name === "AbortError") return; }
     }
+    try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); toast("تم نسخ دعوة اللعبة؛ أرسلها إلى أصدقائك"); return; } } catch {}
+    window.prompt("انسخ رسالة الدعوة وأرسلها لصديقك:", text);
   }
   async function copyGameLink() {
     const url = "https://kingdom-of-gems.onrender.com";
-    try {
-      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); toast("تم نسخ رابط اللعبة"); }
-      else window.prompt("انسخ رابط اللعبة:", url);
-    } catch { window.prompt("انسخ رابط اللعبة:", url); }
+    try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); toast("تم نسخ رابط اللعبة بنجاح"); return; } } catch {}
+    window.prompt("انسخ رابط اللعبة:", url);
   }
   function spinWheel() {
     if (wheelDone || wheelSpinning) return toast("لقد استخدمت فرصتك اليوم أو أن العجلة تدور");
