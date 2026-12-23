@@ -49,7 +49,7 @@ export default function Round({
   const [board, setBoard] = useState(() => fresh(level)),
     [selected, select] = useState(-1),
     [score, setScore] = useState(0),
-    [time, setTime] = useState(Math.max(34, 78 - level * 0.42) + (hasFeature("extraTime15")?15:0) + (hasFeature("extraTime30")?30:0) + (hasFeature("challengeMode")?-15:0) + (hasFeature("hardMode")?-25:0) + (hasFeature("relaxedMode")?30:0)),
+    [time, setTime] = useState((level <= 10 ? 90 - level : level <= 30 ? 85 - level * 0.65 : level <= 60 ? 75 - level * 0.42 : level <= 100 ? 65 - level * 0.3 : [28, 24, 20][level - 101]) + (hasFeature("extraTime15")?15:0) + (hasFeature("extraTime30")?30:0) + (hasFeature("challengeMode")?-15:0) + (hasFeature("hardMode")?-25:0) + (hasFeature("relaxedMode")?30:0)),
     [count, countTo] = useState(3),
     [paused, pause] = useState(false),
     [busy, lock] = useState(false),
@@ -64,7 +64,7 @@ export default function Round({
   const drag = useRef([0, 0]);
   const boostApplied = useRef(false);
   useEffect(() => { if (!boostApplied.current && hasFeature("startingBoosts")) { boostApplied.current = true; update(a => ({ ...a, inventory:a.inventory.map((v,i)=>i<3?v+1:v) })); } }, []);
-  const goal = Math.round((level >= 101 ? [8500, 10800, 14000][level - 101] : 600 + level * 30 + level * level * 0.22) * (hasFeature("hardMode")?1.25:hasFeature("relaxedMode")?0.8:1)),
+  const goal = Math.round((level <= 10 ? 600 + level * 30 + level * level * 0.22 : level <= 30 ? (600 + level * 30 + level * level * 0.22) * 1.2 : level <= 60 ? (600 + level * 30 + level * level * 0.22) * 1.5 : level <= 100 ? (600 + level * 30 + level * level * 0.22) * 1.9 : [16000, 21000, 27000][level - 101]) * (hasFeature("hardMode")?1.25:hasFeature("relaxedMode")?0.8:1)),
     reward = (2 + Math.floor(level / 30)) * (hasFeature("doubleCoins")?2:1) + (hasFeature("bonusCoins")?5:0) + (hasFeature("coinMagnet")?2:0),
     active = !paused && !covered && !result;
   const focus = (level - 1) % (level < 6 ? 5 : 6);
