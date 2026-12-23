@@ -58,6 +58,10 @@ const titles: Record<string, string> = {
   about: "عن اللعبة",
   achievements: "إنجازات اللاعب",
   ranking: "سجل الأبطال",
+  wheel: "عجلة الحظ اليومية",
+  weekly: "تحدي الأسبوع",
+  cosmetics: "متجر المظاهر",
+  friends: "الأصدقاء والتحديات",
 };
 
 function Contact() {
@@ -113,7 +117,11 @@ export default function App() {
     [deletedAnnouncementIds, setDeletedAnnouncementIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_deleted_announcements") || "[]"); } catch { return []; } }),
     [notificationPrefs, setNotificationPrefs] = useState<{enabled:boolean;sound:boolean}>(() => { try { const saved=localStorage.getItem("kingdom_notification_prefs"); return saved ? JSON.parse(saved) : {enabled:false,sound:true}; } catch { return {enabled:false,sound:true}; } }),
     [showNotificationSetup, setShowNotificationSetup] = useState(() => localStorage.getItem("kingdom_notification_prefs") === null),
-    [clockNow, setClockNow] = useState(Date.now());
+    [clockNow, setClockNow] = useState(Date.now()),
+    [wheelPrize, setWheelPrize] = useState<number | null>(null),
+    [wheelDone, setWheelDone] = useState(() => localStorage.getItem("kingdom_wheel_claimed") === today()),
+    [ownedThemes, setOwnedThemes] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_owned_themes") || "[0]"); } catch { return [0]; } }),
+    [weeklyData, setWeeklyData] = useState(() => { const now=new Date(); const monday=new Date(now); monday.setHours(0,0,0,0); monday.setDate(now.getDate()-((now.getDay()+6)%7)); const week=monday.toISOString().slice(0,10); try { const saved=JSON.parse(localStorage.getItem("kingdom_weekly")||"null"); return saved?.week===week?saved:{week,startWins:p.won.length,claimed:false}; } catch { return {week,startWins:p.won.length,claimed:false}; } });
   const timer = useRef(0),
     clicks = useRef(0),
     knownAnnouncementIds = useRef<string[] | null>(null),
@@ -130,6 +138,9 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("kingdom", JSON.stringify(p));
   }, [p]);
+  useEffect(() => { localStorage.setItem("kingdom_owned_themes", JSON.stringify(ownedThemes)); }, [ownedThemes]);
+  useEffect(() => { localStorage.setItem("kingdom_weekly", JSON.stringify(weeklyData)); }, [weeklyData]);
+  useEffect(() => { const refresh=()=>setWheelDone(localStorage.getItem("kingdom_wheel_claimed")===today()); const timer=window.setInterval(refresh,60000); return ()=>window.clearInterval(timer); }, []);
   useEffect(() => {
     let active = true;
     const loadAnnouncements = () => fetch("/updates.json?ts=" + Date.now(), { cache: "no-store" }).then(async response => { if (!response.ok) throw new Error("updates"); return response.json(); }).then(data => { if (active) setAnnouncements(Array.isArray(data.updates) ? data.updates : []); }).catch(() => {});
@@ -285,8 +296,23 @@ export default function App() {
   async function saveGameSettings(patch:Record<string,unknown>) {
     const selectedKey = featureAdminKey || coinAdminKey;
     if(!selectedKey.trim())return toast("أدخل أحد مفتاحي الإدارة أولًا");
-    try{await kingdomApi({action:"admin_settings",...patch},adminKey);setGameSettings(v=>({...v,...patch}) as typeof v);toast("تم حفظ إعدادات التحكم");}
+    try{await kingdomApi({action:"admin_settings",...patch},selectedKey);setGameSettings(v=>({...v,...patch}) as typeof v);toast("تم حفظ إعدادات التحكم");}
     catch(e){toast(e instanceof Error?e.message:"تعذر حفظ الإعدادات");}
+  }
+  function spinWheel() {
+    if (wheelDone) return toast("لقد استخدمت عجلة الحظ اليوم، عد غدًا");
+    const prizes=[3,5,8,10,15,20,30,50];
+    const prize=prizes[Math.floor(Math.random()*prizes.length)];
+    localStorage.setItem("kingdom_wheel_claimed",today());
+    setWheelDone(true); setWheelPrize(prize);
+    change({coins:p.coins+prize});
+    toast(`مبروك! ربحت ${prize} عملة`);
+    if(p.sound)sound("win");
+  }
+  function buyTheme(id:number,cost:number) {
+    if(ownedThemes.includes(id)){change({theme:id});return toast("تم تطبيق المظهر");}
+    if(p.coins<cost)return toast("رصيدك غير كافٍ لشراء هذا المظهر");
+    setOwnedThemes(old=>[...old,id]); change({coins:p.coins-cost,theme:id}); toast("تم شراء المظهر وفتحه دائمًا على هذا الجهاز");
   }
   function purchase() {
     const n = 1,
@@ -773,6 +799,39 @@ export default function App() {
         ))}
       </>
     ),
+    wheel: (
+      <>
+        <div className="wheel-stage"><div className="wheel-disc">💎 ✦ 👑 ✦ 💰 ✦ ⭐ ✦</div><div className="wheel-pointer">▼</div></div>
+        <h3>{wheelPrize===null?"جرّب حظك واربح العملات":"مبروك! ربحت "+wheelPrize+" عملة"}</h3>
+        <p>فرصة واحدة يوميًا، والجوائز من ٣ إلى ٥٠ عملة.</p>
+        <button className="action green" disabled={wheelDone} onClick={spinWheel}>{wheelDone?"استخدمت فرصتك اليوم":"لف العجلة الآن"}</button>
+        {wheelDone&&<p className="notice">تتجدد فرصتك عند بداية يوم جديد على جهازك.</p>}
+      </>
+    ),
+    weekly: (
+      <>
+        <div className="demo"><Trophy /></div><h3>تحدي الأسبوع: انتصر في ٣ مستويات جديدة</h3>
+        <p>أكمل ثلاثة مستويات لم تفز بها من قبل خلال هذا الأسبوع لتحصل على ٢٥ عملة.</p>
+        <div className="weekly-progress"><span style={{width:Math.min(100,Math.max(0,(p.won.length-weeklyData.startWins)/3*100))+"%"}} /></div>
+        <div className="row"><b>التقدم</b><strong>{Math.min(3,Math.max(0,p.won.length-weeklyData.startWins))} / 3</strong></div>
+        <button className="action green" disabled={p.won.length-weeklyData.startWins<3||weeklyData.claimed} onClick={()=>{change({coins:p.coins+25});setWeeklyData(v=>({...v,claimed:true}));toast("استلمت مكافأة تحدي الأسبوع: ٢٥ عملة");}}>{weeklyData.claimed?"تم استلام المكافأة":p.won.length-weeklyData.startWins>=3?"استلام ٢٥ عملة":"أكمل التحدي أولًا"}</button>
+        <p className="notice">يبدأ تحدٍ جديد كل يوم اثنين. التقدم محفوظ على هذا الجهاز.</p>
+      </>
+    ),
+    cosmetics: (
+      <>
+        <Coin>{p.coins}</Coin><p>اشترِ مظاهر وألوانًا لواجهة مملكتك. المظاهر المشتراة تبقى مفتوحة على هذا الجهاز.</p>
+        <div className="theme-grid">{themes.map(t=><button key={t.id} className={`theme-choice ${p.theme===t.id?"selected-theme":""}`} style={{background:`linear-gradient(145deg,${t.colors[0]},${t.colors[1]})`}} onClick={()=>buyTheme(t.id,t.id===0?0: t.id*12)}><span>✦</span><b>{t.name}</b><small>{ownedThemes.includes(t.id)?"مملوك":`${t.id*12} عملة`}</small>{p.theme===t.id&&<Check/>}</button>)}</div>
+      </>
+    ),
+    friends: (
+      <>
+        <div className="demo"><Users /></div><h3>ادعُ أصدقاءك إلى المملكة</h3>
+        <p>شارك رابط اللعبة وتحدَّ أصدقاءك لمعرفة من يصل إلى مستوى أعلى. نظام إرسال العملات بين اللاعبين غير مفعّل بعد حتى لا تتعرض الأرصدة للتلاعب.</p>
+        <button className="action green" onClick={()=>{const url=location.href;const text=`انضم إليّ في مملكة الجواهر 💎 ${url}`;if(navigator.share)void navigator.share({title:"مملكة الجواهر",text,url}).catch(()=>{});else void navigator.clipboard?.writeText(text).then(()=>toast("تم نسخ رابط دعوة الأصدقاء"));}}>مشاركة دعوة اللعبة</button>
+        <button className="action violet" onClick={()=>{void navigator.clipboard?.writeText(location.href).then(()=>toast("تم نسخ رابط اللعبة"));}}>نسخ رابط اللعبة</button>
+      </>
+    ),
     ranking: (
       <>
         <div className="demo"><Users /></div>
@@ -877,6 +936,7 @@ export default function App() {
           <div className="side left">
             {side(2, "المتجر", "shop")}
             {side(3, "كيف تلعب؟", "help")}
+            {side(4, "عجلة الحظ", "wheel", !wheelDone)}
           </div>
           <div className="hero">
             <div className="logo">
@@ -897,6 +957,9 @@ export default function App() {
             <div className="home-extras">
               <button className="action violet" onClick={() => menu("achievements")}><Award /> إنجازاتي</button>
               <button className="action violet" onClick={() => menu("ranking")}><Trophy /> سجل الأبطال</button>
+              <button className="action violet" onClick={() => menu("weekly")}><Target /> تحدي الأسبوع</button>
+              <button className="action violet" onClick={() => menu("cosmetics")}><Star /> متجر المظاهر</button>
+              <button className="action violet" onClick={() => menu("friends")}><Users /> الأصدقاء</button>
             </div>
           </div>
           <footer>
