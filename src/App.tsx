@@ -328,7 +328,7 @@ export default function App() {
     const prizes=[3,5,8,10,15,20,30,50];
     const prizeIndex=Math.floor(Math.random()*prizes.length), prize=prizes[prizeIndex];
     setWheelPrize(null); setWheelSpinning(true);
-    setWheelRotation(current=>current+1800+(360-(prizeIndex*45+22.5)));
+    setWheelRotation(current=>{const currentAngle=((current%360)+360)%360;const targetAngle=(360-(prizeIndex*45+22.5)+360)%360;const correction=(targetAngle-currentAngle+360)%360;return current+1800+correction;});
     window.setTimeout(() => {
       localStorage.setItem("kingdom_wheel_claimed",today());
       setWheelDone(true); setWheelPrize(prize); setWheelSpinning(false);
