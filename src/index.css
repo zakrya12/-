@@ -1500,3 +1500,24 @@ select {
 .panel.wheel .wheel-disc.wheel-spinning{animation:none!important;filter:none!important}
 .panel.wheel .wheel-label{ text-shadow:0 1px 2px #16052d!important}
 @media(max-width:420px){.panel.wheel .heading{min-height:70px;padding-right:60px}.panel.wheel .heading .orb{right:9px;width:42px;height:42px}.panel.wheel .heading h2{font-size:clamp(19px,5.3vw,27px)}}
+
+/* وضع توافق الهواتف: لا تسمح للمؤثرات الثقيلة بتعطيل لمس الأزرار */
+@media (max-width: 700px), (pointer: coarse) {
+  .veil { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .app .world, .app .world:before, .app .world:after { animation: none !important; }
+  .app[data-theme-animated="true"] .panel,
+  .app[data-theme-animated="true"] .game,
+  .panel .inside>h3:after,
+  .theme-choice.theme-animated:before,
+  .wheel-disc, .wheel-disc.wheel-spinning {
+    animation: none !important;
+  }
+  .panel, .panel .heading, .panel .inside, .panel button, .panel label {
+    pointer-events: auto !important;
+  }
+  .veil { touch-action: pan-y; }
+  .panel { transform: translateZ(0); contain: layout paint; }
+  .panel .inside { overscroll-behavior-y: contain; }
+  .heading .orb { z-index: 50 !important; pointer-events: auto !important; }
+  .wheel-stage:before, .wheel-stage:after { pointer-events: none !important; }
+}
