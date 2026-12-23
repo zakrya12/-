@@ -428,18 +428,17 @@ export default function App() {
       {tab === 0 ? (
         buy < 0 ? (
           <>
-            <div className="quantity">
-              ١٩٥ منتجًا{" "}
-              <select
-                value={pack}
-                onChange={(e) => choosePack(+e.target.value)}
-              >
-                {modes.map(([n], i) => (
-                  <option key={n} value={i}>
-                    {n}
-                  </option>
-                ))}
-              </select>
+            <div className="quantity shop-quantity">
+              <b>{powers.length.toLocaleString("ar-SA")} منتجًا متاحًا</b>
+            </div>
+            <div className="shop-category-strip" role="tablist" aria-label="أقسام متجر المساعدات">
+              {modes.map(([n], i) => (
+                <button type="button" role="tab" aria-selected={pack === i} key={n}
+                  className={pack === i ? "shop-category active" : "shop-category"}
+                  onClick={() => { choosePack(i); confirm(-1); }}>
+                  {n}
+                </button>
+              ))}
             </div>
             <div className="products">
               {powers.map(
