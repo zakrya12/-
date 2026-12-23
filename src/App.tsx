@@ -302,6 +302,24 @@ export default function App() {
     try{await kingdomApi({action:"admin_settings",...patch},selectedKey);setGameSettings(v=>({...v,...patch}) as typeof v);toast("تم حفظ إعدادات التحكم");}
     catch(e){toast(e instanceof Error?e.message:"تعذر حفظ الإعدادات");}
   }
+  async function shareGameInvite() {
+    const url = "https://kingdom-of-gems.onrender.com";
+    const text = `انضم إليّ في مملكة الجواهر 💎 ${url}`;
+    try {
+      if (navigator.share) { await navigator.share({ title: "مملكة الجواهر", text, url }); return; }
+      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); toast("تم نسخ دعوة اللعبة، أرسلها لأصدقائك"); return; }
+      window.prompt("انسخ رابط دعوة اللعبة:", url);
+    } catch (error) {
+      if (error instanceof Error && error.name !== "AbortError") toast("تعذرت المشاركة؛ استخدم زر نسخ الرابط");
+    }
+  }
+  async function copyGameLink() {
+    const url = "https://kingdom-of-gems.onrender.com";
+    try {
+      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); toast("تم نسخ رابط اللعبة"); }
+      else window.prompt("انسخ رابط اللعبة:", url);
+    } catch { window.prompt("انسخ رابط اللعبة:", url); }
+  }
   function spinWheel() {
     if (wheelDone || wheelSpinning) return toast("لقد استخدمت فرصتك اليوم أو أن العجلة تدور");
     const prizes=[3,5,8,10,15,20,30,50];
@@ -843,8 +861,8 @@ export default function App() {
       <>
         <div className="demo"><Users /></div><h3>ادعُ أصدقاءك إلى المملكة</h3>
         <p>شارك رابط اللعبة وتحدَّ أصدقاءك لمعرفة من يصل إلى مستوى أعلى. نظام إرسال العملات بين اللاعبين غير مفعّل بعد حتى لا تتعرض الأرصدة للتلاعب.</p>
-        <button className="action green" onClick={()=>{const url=location.href;const text=`انضم إليّ في مملكة الجواهر 💎 ${url}`;if(navigator.share)void navigator.share({title:"مملكة الجواهر",text,url}).catch(()=>{});else void navigator.clipboard?.writeText(text).then(()=>toast("تم نسخ رابط دعوة الأصدقاء"));}}>مشاركة دعوة اللعبة</button>
-        <button className="action violet" onClick={()=>{void navigator.clipboard?.writeText(location.href).then(()=>toast("تم نسخ رابط اللعبة"));}}>نسخ رابط اللعبة</button>
+        <button className="action green" onClick={()=>void shareGameInvite()}>مشاركة دعوة اللعبة</button>
+        <button className="action violet" onClick={()=>void copyGameLink()}>نسخ رابط اللعبة</button>
       </>
     ),
     ranking: (
