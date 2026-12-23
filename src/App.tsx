@@ -222,6 +222,11 @@ export default function App() {
     if (s !== "profile") next(0);
   }
   function back() {
+    if (wheelTimer.current !== null) {
+      window.clearTimeout(wheelTimer.current);
+      wheelTimer.current = null;
+    }
+    setWheelSpinning(false);
     menu(page === "unlock" ? "settings" : "");
   }
   useEffect(() => {
@@ -342,7 +347,7 @@ export default function App() {
       const currentAngle=((current%360)+360)%360;
       const targetAngle=(360-(prizeIndex*45+22.5)+360)%360;
       const correction=(targetAngle-currentAngle+360)%360;
-      return current+1440+correction;
+      return current+720+correction;
     });
     wheelTimer.current=window.setTimeout(()=>{
       wheelTimer.current=null;
@@ -353,7 +358,7 @@ export default function App() {
       setP(current=>({...current,coins:current.coins+prize}));
       toast(`مبروك! ربحت ${prize} عملة`);
       if(p.sound)sound("win");
-    },2900);
+    },2300);
   }
   function buyTheme(id:number,cost:number) {
     if(ownedThemes.includes(id)){change({theme:id});return toast("تم تطبيق المظهر");}
