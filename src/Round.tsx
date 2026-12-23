@@ -49,7 +49,7 @@ export default function Round({
   const [board, setBoard] = useState(() => fresh(level)),
     [selected, select] = useState(-1),
     [score, setScore] = useState(0),
-    [time, setTime] = useState((level >= 101 ? [70, 60, 50][level - 101] : 75 - (level % 10)) + (hasFeature("extraTime15")?15:0) + (hasFeature("extraTime30")?30:0) + (hasFeature("challengeMode")?-15:0) + (hasFeature("hardMode")?-25:0) + (hasFeature("relaxedMode")?30:0)),
+    [time, setTime] = useState(Math.max(34, 78 - level * 0.42) + (hasFeature("extraTime15")?15:0) + (hasFeature("extraTime30")?30:0) + (hasFeature("challengeMode")?-15:0) + (hasFeature("hardMode")?-25:0) + (hasFeature("relaxedMode")?30:0)),
     [count, countTo] = useState(3),
     [paused, pause] = useState(false),
     [busy, lock] = useState(false),
