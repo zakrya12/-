@@ -1528,3 +1528,36 @@ select {
 .shop-category{flex:0 0 auto;min-height:40px;padding:7px 14px;border:1px solid #d8b7ff;border-radius:22px;background:#32145f;color:#fff;font:inherit;font-size:14px;white-space:nowrap;touch-action:pan-x}
 .shop-category.active{color:#321044;background:linear-gradient(135deg,#fff0a1,#e7b94f);border-color:#fff5c5;box-shadow:0 0 0 2px #6b3ca2,0 3px 8px #1a073b88}
 @media(max-width:420px){.shop-category{font-size:13px;padding:6px 12px}.shop-category-strip{gap:6px}}
+
+
+/* هويات بصرية مستقلة لأقسام متجر المملكة */
+.shop-category{display:inline-flex;align-items:center;gap:7px}
+.shop-category .icon{width:23px;height:23px;object-fit:contain}
+.shop-category-intro{display:flex;align-items:center;gap:12px;padding:11px 13px;margin:2px 0 13px;border:1px solid #d9b8ff;border-radius:16px;background:linear-gradient(120deg,#4b247e,#28134d);color:#fff;text-align:right}
+.shop-category-intro>.icon{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 5px #16052e88)}
+.shop-category-intro>div{display:grid;gap:4px;flex:1}
+.shop-category-intro strong{font-size:16px}
+.shop-category-intro small{font-size:12px;line-height:1.5;opacity:.9}
+.shop-category-intro>span{font-size:11px;white-space:nowrap;color:#ffe49a}
+.shop-products .shop-power-card{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;padding:14px 10px 12px;border:1px solid #ffffff55;border-radius:22px;background:linear-gradient(155deg,#a45de7,#6430aa 70%,#482080);box-shadow:inset 0 1px 0 #ffffff40,0 5px 12px #230b4b35;color:#fff}
+.shop-power-art{width:100%;height:112px;display:grid;place-items:center;border-radius:17px;background:radial-gradient(circle at 50% 42%,#ffffff38,transparent 68%)}
+.shop-power-art .icon{width:94px;height:94px;object-fit:contain;filter:drop-shadow(0 5px 4px #21063c55)}
+.shop-products .shop-power-card strong{font-size:17px;line-height:1.35;text-align:center}
+.shop-products .shop-power-card small{min-height:58px;font-size:12px;line-height:1.55;text-align:center;color:#f8eaff}
+.shop-products .shop-power-card .coin{margin-top:auto}
+.shop-category-theme-1 .shop-power-card{background:linear-gradient(155deg,#77d8f4,#176f9d 75%,#12466d)}
+.shop-category-theme-2 .shop-power-card{background:linear-gradient(155deg,#f6c6ff,#7951cb 75%,#40237e)}
+.shop-category-theme-3 .shop-power-card{background:linear-gradient(155deg,#8de8e0,#167d83 75%,#124b62)}
+.shop-category-theme-4 .shop-power-card{background:linear-gradient(155deg,#ffe69a,#b47a22 75%,#704214)}
+.shop-category-theme-5 .shop-power-card{background:linear-gradient(155deg,#ff9b62,#bd3d27 75%,#6b1c27)}
+.shop-category-theme-6 .shop-power-card{background:linear-gradient(155deg,#b9f3c4,#34875c 75%,#17513f)}
+.shop-category-theme-7 .shop-power-card{background:linear-gradient(155deg,#a7e9ff,#3976bb 75%,#203d78)}
+.shop-category-theme-8 .shop-power-card{background:linear-gradient(155deg,#e5d5ff,#7655ba 75%,#38216f)}
+.shop-category-theme-9 .shop-power-card{background:linear-gradient(155deg,#fff1a2,#d28a24 75%,#774515)}
+.shop-category-theme-10 .shop-power-card{background:linear-gradient(155deg,#c4a5ef,#583b91 75%,#241747)}
+.shop-category-theme-11 .shop-power-card{background:linear-gradient(155deg,#fff4a1,#c39a22 75%,#654b0d)}
+.shop-category-theme-12 .shop-power-card{background:linear-gradient(155deg,#b8f4ff,#4a9bb8 75%,#24506f)}
+.shop-category-theme-13 .shop-power-card{background:linear-gradient(155deg,#b9b6d9,#4a476f 75%,#211e3c)}
+.shop-category-theme-14 .shop-power-card{background:linear-gradient(155deg,#a4e8f2,#367d9b 75%,#16445e)}
+.shop-category-theme-15 .shop-power-card{background:linear-gradient(155deg,#ffbd72,#a83b28 75%,#4e1724)}
+@media(max-width:420px){.shop-power-art{height:94px}.shop-power-art .icon{width:78px;height:78px}.shop-products .shop-power-card{padding:10px 7px}.shop-products .shop-power-card small{font-size:11px;min-height:64px}.shop-category-intro>span{display:none}}
