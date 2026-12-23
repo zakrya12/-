@@ -1419,3 +1419,14 @@ select {
 .weekly-progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#34d399,#facc15);transition:width .3s}
 @keyframes wheelFloat{50%{transform:rotate(7deg) scale(1.025)}}
 @media(prefers-reduced-motion:reduce){.wheel-disc{animation:none}}
+
+
+/* Functional wheel spin: visible full rotation during reward draw */
+.wheel-disc.wheel-spinning{animation:wheelRealSpin 2.6s cubic-bezier(.12,.72,.18,1) both;}
+@keyframes wheelRealSpin{0%{transform:rotate(0deg) scale(1)}72%{transform:rotate(1260deg) scale(1.04)}100%{transform:rotate(1440deg) scale(1)}}
+.wheel-disc:not(.wheel-spinning){animation:wheelFloat 3s ease-in-out infinite;}
+.wheel-disc.wheel-spinning{will-change:transform;}
+.announcement-card{cursor:pointer;}
+.announcement-card button,.announcement-card a{position:relative;z-index:2;}
+.friends .inside .action{width:100%;}
+@media(prefers-reduced-motion:reduce){.wheel-disc.wheel-spinning{animation:none;}}
