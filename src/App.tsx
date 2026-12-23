@@ -125,6 +125,12 @@ export default function App() {
     [wheelDone, setWheelDone] = useState(() => localStorage.getItem("kingdom_wheel_claimed") === today()),
     [ownedThemes, setOwnedThemes] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_owned_themes") || "[0]"); } catch { return [0]; } }),
     [weeklyData, setWeeklyData] = useState(() => { const now=new Date(); const monday=new Date(now); monday.setHours(0,0,0,0); monday.setDate(now.getDate()-((now.getDay()+6)%7)); const week=monday.toISOString().slice(0,10); try { const saved=JSON.parse(localStorage.getItem("kingdom_weekly")||"null"); return saved?.week===week?saved:{week,startWins:p.won.length,claimed:false}; } catch { return {week,startWins:p.won.length,claimed:false}; } });
+  const [customLook, setCustomLook] = useState<{image:string;expiresAt:number} | null>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("kingdom_custom_look") || "null");
+      return saved && typeof saved.image === "string" && Number(saved.expiresAt) > Date.now() ? saved : null;
+    } catch { return null; }
+  });
   const timer = useRef(0),
     clicks = useRef(0),
     knownAnnouncementIds = useRef<string[] | null>(null),
