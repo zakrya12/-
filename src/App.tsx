@@ -142,6 +142,8 @@ export default function App() {
     localStorage.setItem("kingdom", JSON.stringify(p));
   }, [p]);
   useEffect(() => { localStorage.setItem("kingdom_owned_themes", JSON.stringify(ownedThemes)); }, [ownedThemes]);
+  useEffect(() => { if(customLook && customLook.expiresAt>Date.now()) localStorage.setItem("kingdom_custom_look",JSON.stringify(customLook)); else localStorage.removeItem("kingdom_custom_look"); }, [customLook]);
+  useEffect(() => { if(!customLook)return; const delay=Math.max(0,customLook.expiresAt-Date.now()); const timer=window.setTimeout(()=>{setCustomLook(null);toast("انتهت مدة المظهر المخصص وعاد مظهرك السابق");},delay); return ()=>window.clearTimeout(timer); },[customLook]);
   useEffect(() => { localStorage.setItem("kingdom_login_streak", JSON.stringify(loginStreak)); }, [loginStreak]);
   useEffect(() => { localStorage.setItem("kingdom_weekly", JSON.stringify(weeklyData)); }, [weeklyData]);
   useEffect(() => { const refresh=()=>setWheelDone(localStorage.getItem("kingdom_wheel_claimed")===today()); const timer=window.setInterval(refresh,60000); return ()=>window.clearInterval(timer); }, []);
@@ -183,6 +185,11 @@ export default function App() {
     if (page === "maps")
       document.querySelector(".current")?.scrollIntoView({ block: "center" });
   }, [page]);
+  useEffect(() => {
+    if (!p.name) return;
+    const timer=window.setTimeout(()=>{ fetch("/api/leaderboard/submit",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({player_id:kingdomPlayerId(),display_name:p.name,avatar_url:p.face?.startsWith("/")?p.face:null,best_level:Math.max(1,p.level),total_score:Math.max(0,Number(p.totalScore||0))})}).catch(()=>{}); },450);
+    return ()=>window.clearTimeout(timer);
+  },[p.name,p.face,p.level,p.won.length,p.totalScore]);
   useEffect(() => {
     if (page !== "ranking") return;
     let active = true;
@@ -304,7 +311,7 @@ export default function App() {
   }
   async function shareGameInvite() {
     const url = "https://kingdom-of-gems.onrender.com";
-    const text = `انضم إليّ في مملكة الجواهر 💎\\n${url}`;
+    const text = `انضم إليّ في مملكة الجواهر 💎\n${url}`;
     if (navigator.share) {
       try { await navigator.share({ title: "مملكة الجواهر", text, url }); return; }
       catch (error) { if (error instanceof Error && error.name === "AbortError") return; }
@@ -336,6 +343,17 @@ export default function App() {
     if(p.coins<cost)return toast("رصيدك غير كافٍ لشراء هذا المظهر");
     setOwnedThemes(old=>[...old,id]); change({coins:p.coins-cost,theme:id}); toast("تم شراء المظهر وفتحه دائمًا على هذا الجهاز");
   }
+  function uploadCustomLook(file?:File) {
+    if(!file)return;
+    if(p.coins<100000){toast("تحتاج إلى 100,000 عملة لشراء المظهر المخصص");return;}
+    if(!file.type.startsWith("image/")){toast("اختر ملف صورة صالحًا");return;}
+    if(file.size>15*1024*1024){toast("حجم الصورة كبير؛ اختر صورة أقل من 15 ميغابايت");return;}
+    const url=URL.createObjectURL(file); const img=new Image();
+    img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=canvas.height=720;const side=Math.min(img.width,img.height);canvas.getContext("2d")!.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,720,720);const image=canvas.toDataURL("image/jpeg",0.68);setCustomLook({image,expiresAt:Date.now()+3*86400000});change({coins:p.coins-100000});URL.revokeObjectURL(url);toast("تم شراء المظهر المخصص لمدة 3 أيام");};
+    img.onerror=()=>{URL.revokeObjectURL(url);toast("تعذر قراءة الصورة");};img.src=url;
+  }
+  const themePrice=(id:number)=>id===0?0:id<10?id*12:250+(id-10)*35;
+  const themeGrid=(shop:boolean)=><div className="theme-grid">{themes.map(t=><button key={t.id} className={`theme-choice ${p.theme===t.id?"selected-theme":""} ${t.animated?"theme-animated":""}`} style={{background:`linear-gradient(145deg,${t.colors[0]},${t.colors[1]})`}} onClick={()=>shop?buyTheme(t.id,themePrice(t.id)):ownedThemes.includes(t.id)||t.id===0?(change({theme:t.id}),toast("تم تطبيق المظهر")):toast("اشترِ هذا المظهر أولًا من متجر المظاهر")}><span>✦</span><b>{t.name}</b><small>{ownedThemes.includes(t.id)||t.id===0?"مملوك":`${themePrice(t.id).toLocaleString("ar-SA")} عملة`}</small>{p.theme===t.id&&<Check/>}</button>)}</div>;
   function purchase() {
     const n = 1,
       price = Math.ceil(powers[buy][3] * (hasFeature("discountShop") ? 0.5 : 1));
@@ -495,7 +513,7 @@ export default function App() {
               hidden
               type="file"
               accept="image/*"
-              onChange={(e) => pictureTheme(e.target.files?.[0])}
+              onChange={(e) => picture(e.target.files?.[0])}
             />
           </label>
         </div>
@@ -669,14 +687,8 @@ export default function App() {
           احتفالات الفوز <span>{p.effects ? "مفعّلة" : "متوقفة"}</span>
         </button>
         <h3>اختر ثيمك المفضل</h3>
-        <p>10 ثيمات تغيّر ألوان واجهات اللعبة مع حفظ اختيارك تلقائيًا.</p>
-        <div className="theme-grid">
-          {themes.map((t) => (
-            <button key={t.id} className={`theme-choice ${p.theme === t.id ? "selected-theme" : ""}`} onClick={() => { const needed:Record<number,string>={1:"themeEmerald",2:"themeIce",3:"themeRuby",4:"themeGold",9:"themeSpace"}; if(t.id!==0&&!ownedThemes.includes(t.id)&&!(needed[t.id]&&hasFeature(needed[t.id])))return toast("هذا المظهر غير مفتوح؛ افتحه أولًا من متجر المظاهر"); change({ theme: t.id }); }} style={{ background: `linear-gradient(145deg,${t.colors[0]},${t.colors[1]})` }}>
-              <span>✦</span><b>{t.name}</b>{p.theme === t.id && <Check />}
-            </button>
-          ))}
-        </div>
+        <p>100 مظهر متنوع. اشترِ المظهر من المتجر ثم طبّقه من هنا.</p>
+        {themeGrid(false)}
         <h3>ثيم صورتك داخل المستوى</h3>
         <p>هذه الميزة لا تعمل إلا إذا منحتك الإدارة صلاحيتها للمستوى المحدد.</p>
         <select value={p.photoThemeLevel} onChange={(e) => change({ photoThemeLevel: Number(e.target.value) })}>
@@ -833,7 +845,7 @@ export default function App() {
     ),
     wheel: (
       <>
-        <div className="wheel-stage"><div className={`wheel-disc ${wheelSpinning ? "wheel-spinning" : ""}`} style={{transform:`rotate(${wheelRotation}deg)`}}>{[3,5,8,10,15,20,30,50].map((value,i)=><span className="wheel-label" key={value} style={{transform:`rotate(${i*45}deg) translateY(-78px) rotate(${-i*45}deg)`}}>{value} 💎</span>)}</div><div className="wheel-pointer">▼</div></div>
+        <div className="wheel-stage"><div className={`wheel-disc ${wheelSpinning ? "wheel-spinning" : ""}`} style={{transform:`rotate(${wheelRotation}deg)`}}>{[3,5,8,10,15,20,30,50].map((value,i)=><span className="wheel-label" key={value} style={{transform:`rotate(${i*45+22.5}deg) translateY(-78px) rotate(${-i*45-22.5}deg)`}}>{value} 💎</span>)}</div><div className="wheel-pointer">▼</div></div>
         <h3>{wheelPrize===null?"جرّب حظك واربح العملات":"مبروك! ربحت "+wheelPrize+" عملة"}</h3>
         <p>فرصة واحدة يوميًا. تدور العجلة وتتوقف على الجائزة التي تُضاف إلى رصيدك مباشرة.</p>
         <button className="action green" disabled={wheelDone || wheelSpinning} onClick={spinWheel}>{wheelSpinning?"العجلة تدور…":wheelDone?"استخدمت فرصتك اليوم":"لف العجلة الآن"}</button>
@@ -852,8 +864,9 @@ export default function App() {
     ),
     cosmetics: (
       <>
-        <Coin>{p.coins}</Coin><p>اشترِ مظاهر وألوانًا لواجهة مملكتك. المظاهر المشتراة تبقى مفتوحة على هذا الجهاز.</p>
-        <div className="theme-grid">{themes.map(t=><button key={t.id} className={`theme-choice ${p.theme===t.id?"selected-theme":""}`} style={{background:`linear-gradient(145deg,${t.colors[0]},${t.colors[1]})`}} onClick={()=>buyTheme(t.id,t.id===0?0: t.id*12)}><span>✦</span><b>{t.name}</b><small>{ownedThemes.includes(t.id)?"مملوك":`${t.id*12} عملة`}</small>{p.theme===t.id&&<Check/>}</button>)}</div>
+        <Coin>{p.coins}</Coin><p>اختر من 100 مظهر ثابت ومتحرك. المظاهر التي تشتريها تحفظ على هذا الجهاز.</p>
+        {themeGrid(true)}
+        <div className="custom-look-card"><h3>مظهرك من صورة هاتفك</h3><p>ارفع صورة خاصة بك مقابل 100,000 عملة. يبقى المظهر 3 أيام ثم يُغلق تلقائيًا.</p><label className="action green"><Upload/> رفع صورة وشراء المظهر <input hidden type="file" accept="image/*" onChange={e=>uploadCustomLook(e.target.files?.[0])}/></label>{customLook&&<p className="notice">المظهر المخصص نشط حتى {new Date(customLook.expiresAt).toLocaleString("ar-SA")}</p>}</div>
       </>
     ),
     friends: (
@@ -894,7 +907,7 @@ export default function App() {
     <div
       className="app"
       data-theme={p.theme}
-      style={{ ["--theme-a" as string]: themes[p.theme]?.colors[0] || "#783cc1", ["--theme-b" as string]: themes[p.theme]?.colors[1] || "#431889" } as React.CSSProperties}
+      style={{ ["--theme-a" as string]: themes[p.theme]?.colors[0] || "#783cc1", ["--theme-b" as string]: themes[p.theme]?.colors[1] || "#431889" } as React.CSSProperties} data-theme-animated={themes[p.theme]?.animated?"true":"false"}
       onClickCapture={(e) => {
         if (
           p.sound &&
@@ -916,7 +929,7 @@ export default function App() {
         className={`world world-${Math.floor(((level || p.level) - 1) / 10)}`}
         style={{
           filter: level ? `hue-rotate(${((level - 1) * 37) % 360}deg)` : "",
-          ...(level && p.photoTheme && p.photoThemeLevel === level && hasFeature("photoTheme", level) ? { backgroundImage: `linear-gradient(#18064d55,#18064d55),url(${p.photoTheme})`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
+          ...(customLook && customLook.expiresAt>Date.now() ? { backgroundImage:`linear-gradient(#18064d55,#18064d55),url(${customLook.image})`,backgroundSize:"cover",backgroundPosition:"center" } : level && p.photoTheme && p.photoThemeLevel === level && hasFeature("photoTheme", level) ? { backgroundImage: `linear-gradient(#18064d55,#18064d55),url(${p.photoTheme})`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
         }}
       />
       {!level ? (
