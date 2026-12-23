@@ -119,46 +119,48 @@ export function fall(a: number[], hit: number[], level: number) {
 }
 let ac: AudioContext | undefined;
 export function sound(kind = "click") {
-  if (!window.AudioContext) return;
-  const c = (ac ??= new AudioContext());
-  void c.resume();
-  const win = kind === "win";
-  const notes = win
-    ? [523, 659, 784, 1047, 784, 1047, 1318]
-    : kind === "match"
-      ? [660, 880, 1100]
-      : kind === "power"
-        ? [262, 392, 523, 784, 1047]
-        : [550];
-  notes.forEach((hz, i) => {
-    const o = c.createOscillator(),
-      g = c.createGain(),
-      t = c.currentTime + i * (win ? 0.14 : 0.065);
-    o.frequency.value = hz;
-    o.type = "sine";
-    o.connect(g);
-    g.connect(c.destination);
-    g.gain.setValueAtTime(0.09, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-    o.start(t);
-    o.stop(t + 0.3);
-  });
-  if (win) {
-    const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate),
-      data = b.getChannelData(0);
-    for (let j = 0; j < 320; j++) {
-      const p = Math.floor(Math.random() * data.length);
-      for (let k = 0; k < 3400 && p + k < data.length; k++)
-        data[p + k] +=
-          (Math.random() - 0.5) *
-          0.08 *
-          Math.exp(-k / 700) *
-          (1 - p / data.length);
+  try {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!ac) ac = new AudioContextClass();
+    const c = ac;
+    if (c.state === "suspended") void c.resume().catch(() => {});
+    const win = kind === "win";
+    const notes = win
+      ? [523, 659, 784, 1047, 784, 1047, 1318]
+      : kind === "match"
+        ? [660, 880, 1100]
+        : kind === "power"
+          ? [262, 392, 523, 784, 1047]
+          : [550];
+    notes.forEach((hz, i) => {
+      const o = c.createOscillator(), g = c.createGain();
+      const t = c.currentTime + i * (win ? 0.14 : 0.065);
+      o.frequency.value = hz;
+      o.type = "sine";
+      o.connect(g);
+      g.connect(c.destination);
+      g.gain.setValueAtTime(0.09, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      o.start(t);
+      o.stop(t + 0.3);
+    });
+    if (win) {
+      const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+      const data = b.getChannelData(0);
+      for (let j = 0; j < 320; j++) {
+        const p = Math.floor(Math.random() * data.length);
+        for (let k = 0; k < 3400 && p + k < data.length; k++)
+          data[p + k] += (Math.random() - 0.5) * 0.08 * Math.exp(-k / 700) * (1 - p / data.length);
+      }
+      const s = c.createBufferSource();
+      s.buffer = b;
+      s.connect(c.destination);
+      s.start();
     }
-    const s = c.createBufferSource();
-    s.buffer = b;
-    s.connect(c.destination);
-    s.start();
+  } catch (error) {
+    // Sound is optional; an audio failure must never interrupt game input.
+    console.warn("Kingdom sound disabled for this session", error);
   }
 }
 export const today = () => new Date().toLocaleDateString("sv-SE");
