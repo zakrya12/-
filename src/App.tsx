@@ -187,7 +187,7 @@ export default function App() {
   }, [page]);
   useEffect(() => {
     if (!p.name) return;
-    const timer=window.setTimeout(()=>{ fetch("/api/leaderboard/submit",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({player_id:kingdomPlayerId(),display_name:p.name,avatar_url:p.face?.startsWith("/")?p.face:null,best_level:Math.max(1,p.level),total_score:Math.max(0,Number(p.totalScore||0))})}).catch(()=>{}); },450);
+    const timer=window.setTimeout(()=>{ void kingdomApi({action:"leaderboard_submit",player_id:kingdomPlayerId(),display_name:p.name,avatar_url:p.face,best_level:Math.max(1,p.level),total_score:Math.max(0,Number(p.totalScore||0))}).catch(()=>{}); },450);
     return ()=>window.clearTimeout(timer);
   },[p.name,p.face,p.level,p.won.length,p.totalScore]);
   useEffect(() => {
@@ -195,8 +195,7 @@ export default function App() {
     let active = true;
     setLeaderState("loading");
     const controller = new AbortController();
-    fetch("/api/leaderboard", { headers: { Accept: "application/json" }, signal: controller.signal })
-      .then(async (r) => { if (!r.ok) throw new Error("offline"); return r.json(); })
+    kingdomApi({action:"leaderboard"})
       .then((data) => { if (active) { setLeaders(Array.isArray(data.players) ? data.players : []); setLeaderState("live"); } })
       .catch(() => { if (active) setLeaderState("offline"); });
     return () => { active = false; controller.abort(); };
@@ -404,7 +403,7 @@ export default function App() {
         buy < 0 ? (
           <>
             <div className="quantity">
-              ١٥٠ منتجًا{" "}
+              ١٩٥ منتجًا{" "}
               <select
                 value={pack}
                 onChange={(e) => choosePack(+e.target.value)}
@@ -893,7 +892,7 @@ export default function App() {
         ) : (
           <>
             <div className="notice">تعذر تحميل الترتيب العالمي. تحقق من اتصال الخادم وإعداد قاعدة البيانات ثم أعد المحاولة. تقدمك المحلي محفوظ على جهازك ولن يتأثر.</div>
-            <button className="action green" onClick={() => { setLeaderState("loading"); fetch("/api/leaderboard", { headers: { Accept: "application/json" } }).then(async r => { if (!r.ok) throw new Error("offline"); return r.json(); }).then(data => { setLeaders(Array.isArray(data.players) ? data.players : []); setLeaderState("live"); }).catch(() => setLeaderState("offline")); }}>إعادة المحاولة</button>
+            <button className="action green" onClick={() => { setLeaderState("loading"); kingdomApi({action:"leaderboard"}).then(data => { setLeaders(Array.isArray(data.players) ? data.players : []); setLeaderState("live"); }).catch(() => setLeaderState("offline")); }}>إعادة المحاولة</button>
           </>
         )}
         <h3>بطاقتك البطولية</h3>
