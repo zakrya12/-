@@ -64,7 +64,7 @@ export default function Round({
   const drag = useRef([0, 0]);
   const boostApplied = useRef(false);
   useEffect(() => { if (!boostApplied.current && hasFeature("startingBoosts")) { boostApplied.current = true; update(a => ({ ...a, inventory:a.inventory.map((v,i)=>i<3?v+1:v) })); } }, []);
-  const goal = Math.round((level >= 101 ? [1500, 1800, 2200][level - 101] : 600 + level * 27 + (level % 10) * 40) * (hasFeature("hardMode")?1.25:hasFeature("relaxedMode")?0.8:1)),
+  const goal = Math.round((level >= 101 ? [8500, 10800, 14000][level - 101] : 600 + level * 30 + level * level * 0.22) * (hasFeature("hardMode")?1.25:hasFeature("relaxedMode")?0.8:1)),
     reward = (2 + Math.floor(level / 30)) * (hasFeature("doubleCoins")?2:1) + (hasFeature("bonusCoins")?5:0) + (hasFeature("coinMagnet")?2:0),
     active = !paused && !covered && !result;
   const focus = (level - 1) % (level < 6 ? 5 : 6);
@@ -161,7 +161,7 @@ export default function Round({
       hits = lines(a);
     }
     setScore(score + total);
-    update((a) => ({ ...a, day: { ...a.day, points: a.day.points + total } }));
+    update((a) => ({ ...a, totalScore: (a.totalScore || 0) + total, day: { ...a.day, points: a.day.points + total } }));
     if (score + total >= goal) win();
     else if (!move(a).length) {
       fx("خلط الجواهر");
@@ -252,6 +252,9 @@ export default function Round({
         dy === 3,
         dx === 3,
         v === 0 || v === 2,
+        (dx + dy) % 2 === 0,
+        i % 7 === 3 || Math.floor(i / 7) === 3,
+        dx === dy || dx + dy === 6,
       ][tier];
       if (main && bonus) extra += 10;
       return main || bonus ? [i] : [];
@@ -263,6 +266,7 @@ export default function Round({
         setScore(score + extra);
         update((a) => ({
           ...a,
+          totalScore: (a.totalScore || 0) + extra,
           day: { ...a.day, points: a.day.points + extra },
         }));
         if (score + extra >= goal) win();
