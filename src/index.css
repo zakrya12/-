@@ -1409,3 +1409,13 @@ select {
 @keyframes whatsappGlow{0%,100%{box-shadow:0 0 0 2px #075b35,0 0 12px #32ff8a77,0 0 22px #32ff8a44,inset 0 2px 2px #fff9}50%{box-shadow:0 0 0 3px #075b35,0 0 22px #32ff8acc,0 0 38px #32ff8a99,inset 0 2px 2px #fff9}}
 @keyframes whatsappBorder{0%{opacity:.4;transform:scale(.98)}50%{opacity:1;transform:scale(1.015)}100%{opacity:.4;transform:scale(.98)}}
 @media(prefers-reduced-motion:reduce){.announcement-whatsapp,.announcement-whatsapp:before{animation:none}}
+
+
+/* Kingdom rewards, weekly challenge and cosmetic shop */
+.wheel-stage{position:relative;display:grid;place-items:center;margin:18px auto;width:min(70vw,260px);aspect-ratio:1}
+.wheel-disc{display:grid;place-items:center;width:100%;height:100%;border:10px solid #f9d66c;border-radius:50%;background:conic-gradient(#7c3aed 0 45deg,#f59e0b 45deg 90deg,#0e7490 90deg 135deg,#be185d 135deg 180deg,#15803d 180deg 225deg,#7c3aed 225deg 270deg,#f59e0b 270deg 315deg,#0e7490 315deg);box-shadow:0 0 0 5px #4c1d95,0 0 30px #e9c65c88;color:#fff;font-size:25px;font-weight:900;text-shadow:0 2px 5px #000;animation:wheelFloat 3s ease-in-out infinite}
+.wheel-pointer{position:absolute;top:-13px;z-index:2;color:#ffe18a;font-size:36px;text-shadow:0 3px 5px #000}
+.weekly-progress{height:13px;border-radius:20px;background:#21153d;overflow:hidden;margin:16px 0;border:1px solid #9d7bd1}
+.weekly-progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#34d399,#facc15);transition:width .3s}
+@keyframes wheelFloat{50%{transform:rotate(7deg) scale(1.025)}}
+@media(prefers-reduced-motion:reduce){.wheel-disc{animation:none}}
