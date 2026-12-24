@@ -6,7 +6,7 @@ import { cloudRequest, consumeAuthRedirect, currentSession, resetPassword, signI
 
 type Category = "frame" | "background" | "name_frame" | "player_id" | "name_style";
 type Cosmetic = { key: string; category: Category; name: string; price: number; hue: number; animated: boolean; sample: string; rarity: string; value?: string };
-type Settings = { active_frame_key?: string | null; active_background_key?: string | null; active_name_frame_key?: string | null; active_name_color_key?: string | null; active_name_glow_key?: string | null; custom_player_id?: string | null; coin_balance?: number; stats_json?: any };
+type Settings = { active_frame_key?: string | null; active_background_key?: string | null; active_name_frame_key?: string | null; active_name_color_key?: string | null; active_name_glow_key?: string | null; custom_player_id?: string | null; coin_balance?: number; stats_json?: any; player_state?: Partial<Player> };
 const labels: Record<Category,string> = { frame:"إطارات الصور", background:"مظاهر وخلفيات", name_frame:"إطارات الاسم", player_id:"معرّفات مميزة", name_style:"ألوان وتوهج الاسم" };
 const names = ["ملكي","أسطوري","الزمرد","الماس","الياقوت","النجوم","التنين","الفضاء","البرق","الكريستال","الشفق","العنقاء","العرش","الوهج","المجرة","اللؤلؤ"];
 function makeCatalog(): Cosmetic[] {
@@ -58,9 +58,10 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
       const saved = Array.isArray(profiles)&&profiles[0] ? profiles[0] as Settings : null;
       if (saved) {
         setSettings(saved);
+        if (saved.player_state && typeof saved.player_state === "object" && Object.keys(saved.player_state).length) onChange(saved.player_state);
         if (Number.isFinite(Number(saved.coin_balance))) onChange({coins:Number(saved.coin_balance)});
       } else {
-        const initialSettings = {user_id:active.user.id,coin_balance:player.coins,stats_json:playerStats,updated_at:new Date().toISOString()};
+        const initialSettings = {user_id:active.user.id,coin_balance:player.coins,stats_json:playerStats,player_state:player,updated_at:new Date().toISOString()};
         await cloudRequest("/rest/v1/player_profile_settings?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(initialSettings)});
         setSettings(initialSettings);
       }
@@ -77,9 +78,9 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
   useEffect(()=>{let active=true;consumeAuthRedirect().then(value=>{if(!active)return;setSession(value);if(value)void loadCloud(value);}).catch(e=>{if(active)setAuthMessage(friendlyError(e));});return()=>{active=false;};},[]);
   useEffect(()=>{
     if(!session||!cloudReady)return;
-    const timer=window.setTimeout(()=>{void cloudRequest("/rest/v1/player_profile_settings?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:session.user.id,coin_balance:player.coins,stats_json:playerStats,updated_at:new Date().toISOString()})}).catch(e=>toast("تعذر حفظ إحصائيات الحساب: "+friendlyError(e)));},500);
+    const timer=window.setTimeout(()=>{void cloudRequest("/rest/v1/player_profile_settings?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:session.user.id,coin_balance:player.coins,stats_json:playerStats,player_state:player,updated_at:new Date().toISOString()})}).catch(e=>toast("تعذر حفظ إحصائيات الحساب: "+friendlyError(e)));},500);
     return()=>window.clearTimeout(timer);
-  },[session,cloudReady,player.coins,playerStats.bestLevel,playerStats.points,playerStats.played,playerStats.wins,playerStats.streak]);
+  },[session,cloudReady,player]);
   async function submitAuth() {
     if(!email.trim()||!password){setAuthMessage("أدخل البريد الإلكتروني وكلمة المرور.");return;}
     if(password.length<8){setAuthMessage("يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.");return;}
