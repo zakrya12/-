@@ -284,7 +284,7 @@ export default function Round({
         else fx("ضربة للحارس! -" + damage + " صحة");
       }
       vaultProgressLocal += hits.length;
-      if (!vaultOpenedLocal && vaultProgressLocal >= 14) {
+      if (!vaultOpenedLocal && vaultProgressLocal >= 14 && combo >= 2) {
         vaultOpenedLocal = true;
         setVaultOpened(true);
         total += 280;
@@ -297,8 +297,8 @@ export default function Round({
         mineStageLocal += 1;
         setMineProgress(mineProgressLocal);
         setMineStage(mineStageLocal);
-        total += 220;
-        fx("منجم الجواهر: اكتملت مرحلة التعدين! +٢٢٠ ⛏️");
+        total += 220 + (mineStageLocal - 1) * 100;
+        fx("منجم الجواهر: اكتملت مرحلة التعدين! +" + (220 + (mineStageLocal - 1) * 100) + " ⛏️");
       } else setMineProgress(mineProgressLocal);
       if (combo >= 2 && hits.includes(runeCellLocal)) {
         runeCellLocal = (runeCellLocal + 17) % 49;
@@ -465,6 +465,20 @@ export default function Round({
     }
     void resolve(board, hits, extra, id);
   }
+  useEffect(() => {
+    if (!active || count || busy) return;
+    const timer = window.setInterval(() => {
+      setCursedCells(current => {
+        if (!current.length) return current;
+        const source = current[phaseRef.current % current.length];
+        const candidates = [source - 1, source + 1, source - 7, source + 7].filter(n => n >= 0 && n < 49 && !(source % 7 === 0 && n === source - 1) && !(source % 7 === 6 && n === source + 1) && !current.includes(n));
+        if (!candidates.length) return current;
+        fx("انتشرت لعنة الجواهر! اكسر الجوهرة الملعونة قبل أن تتوسع ☠️");
+        return [...current, candidates[(phaseRef.current + level) % candidates.length]];
+      });
+    }, 12000);
+    return () => window.clearInterval(timer);
+  }, [active, count, busy, level]);
   useEffect(() => {
     if (!active || count || busy) return;
     const timer = window.setInterval(() => {
