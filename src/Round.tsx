@@ -314,7 +314,7 @@ export default function Round({
             <Icon id={8 + focus} />
             ×2
           </span>
-          <strong className={time < 15 ? "urgent" : ""}>{time} ث</strong>
+          <strong className={`round-timer ${time < 15 ? "urgent" : ""}`} aria-label={`الوقت المتبقي ${time} ثانية`}>{time.toLocaleString("ar-SA")} ث</strong>
         </div>
         <div className="meter">
           <div style={{ width: Math.min(100, (score / goal) * 100) + "%" }} />
@@ -401,7 +401,7 @@ export default function Round({
                       <Icon id={modes[Math.floor(i / 15)][2]} />
                     </div>
                   )}
-                  <small>{p.inventory[i] || "+"}</small>
+                  <small>{p.inventory[i].toLocaleString("ar-SA")}</small>
                 </button>
               ),
           )}
