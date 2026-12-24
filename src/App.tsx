@@ -284,18 +284,36 @@ export default function App() {
   }
   function pictureTheme(file?: File) {
     if (!file) return;
+    if (!file.type.startsWith("image/")) return toast("اختر ملف صورة صالحًا");
     const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
     img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 1200;
-      const w = Math.min(img.width, img.height);
-      canvas.getContext("2d")!.drawImage(img, (img.width-w)/2, (img.height-w)/2, w, w, 0, 0, 1200, 1200);
-      change({ photoTheme: canvas.toDataURL("image/jpeg", 0.78) });
-      URL.revokeObjectURL(img.src);
-      toast("تم حفظ ثيم الصورة لهذا المستوى");
+      try {
+        // Preserve the complete photo and its aspect ratio instead of cropping it to a square.
+        const maxEdge = 1920;
+        const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("canvas unavailable");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const image = canvas.toDataURL("image/webp", 0.9);
+        change({ photoTheme: image });
+        toast("تم حفظ الخلفية بجودتها وأبعادها الأصلية");
+      } catch {
+        toast("تعذر حفظ الصورة. جرّب صورة أصغر حجمًا");
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
     };
-    img.onerror = () => toast("تعذر قراءة الصورة");
-    img.src = URL.createObjectURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      toast("تعذر قراءة الصورة");
+    };
+    img.src = objectUrl;
   }
   async function redeem() {
     const value=code.trim(); if(!value)return toast("أدخل الرمز");
