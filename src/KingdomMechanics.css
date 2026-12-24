@@ -1,0 +1,17 @@
+/* Ten new playable kingdom mechanics — layered over the existing jewel identity */
+.kingdom-mechanics-hud{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:3px 0 7px;font-size:clamp(10px,1.35vh,13px);direction:rtl}
+.kingdom-mechanics-hud>span{padding:3px 7px;border:1px solid #e9c4ff88;border-radius:12px;background:linear-gradient(135deg,#281052d9,#6331a6d9);box-shadow:0 2px 5px #17052d66;color:#fff3bf;white-space:nowrap}
+.kingdom-mechanics-hud .mechanic-done{background:linear-gradient(135deg,#0c7b52,#22ad72);color:#fff}
+.kingdom-mechanics-hud .guardian-meter{background:linear-gradient(135deg,#7d1738,#c52b51)}
+.kingdom-mechanics-hud .mechanic-legendary-ready{background:linear-gradient(135deg,#c17a0a,#f8d65a);color:#35114d;animation:mechanicPulse .7s infinite alternate}
+.kingdom-mechanics-hud .crown-challenge{background:linear-gradient(135deg,#8b6413,#ffe58b);color:#4a1b68}
+.mechanic-cell-mark{position:absolute;z-index:3;right:0;top:0;min-width:42%;height:42%;display:grid;place-items:center;font-size:clamp(9px,1.5vh,14px);line-height:1;text-shadow:0 1px 4px #17052d;pointer-events:none;filter:drop-shadow(0 1px 2px #16052b)}
+.curse-mark{color:#ff79ef;animation:mechanicPulse 1s infinite alternate}
+.ice-mark{color:#baf5ff;text-shadow:0 0 6px #fff}
+.portal-mark{font-size:clamp(11px,1.8vh,17px);animation:portalSpin 3s linear infinite}
+.vault-mark{font-size:clamp(9px,1.4vh,13px)}
+.rune-mark{color:#ffe77d;font-weight:900}
+.legendary-mark{color:#fff;left:0;right:auto;top:auto;bottom:0;border-radius:50%;background:#ffe77d55;box-shadow:0 0 12px #fff;animation:mechanicPulse .45s infinite alternate}
+@keyframes mechanicPulse{from{transform:scale(.88);filter:brightness(.9) drop-shadow(0 0 2px #fff)}to{transform:scale(1.14);filter:brightness(1.3) drop-shadow(0 0 7px #fff)}}
+@keyframes portalSpin{to{transform:rotate(360deg)}}
+@media(max-height:650px){.kingdom-mechanics-hud{gap:3px;margin:1px 0 4px}.kingdom-mechanics-hud>span{padding:2px 5px}.mechanic-cell-mark{font-size:10px}}

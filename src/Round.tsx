@@ -1,3 +1,4 @@
+import "./KingdomMechanics.css";
 import { useState, useRef, useEffect } from "react";
 import {
   Pause,
@@ -85,7 +86,24 @@ export default function Round({
     [phase, setPhase] = useState(0),
     [chargedColor, setChargedColor] = useState<number | null>(null),
     [secretProgress, setSecretProgress] = useState(0),
-    [secretClaimed, setSecretClaimed] = useState(false);
+    [secretClaimed, setSecretClaimed] = useState(false),
+    [cursedCells, setCursedCells] = useState<number[]>(() => [6, 20, 42].map((n, i) => (n + level * (i + 2)) % 49)),
+    [iceCells, setIceCells] = useState<number[]>(() => [3, 17, 31, 45].map((n, i) => (n + level * (i + 3)) % 49)),
+    [portalCells] = useState<number[]>(() => { const a=(level*7+5)%49; let b=(a+23)%49; if(b===a)b=(b+1)%49; return [a,b]; }),
+    [guardianHp, setGuardianHp] = useState(level % 10 === 0 || level >= 101 ? 1500 + level * 8 : 0),
+    [vaultProgress, setVaultProgress] = useState(0),
+    [vaultCell] = useState((level * 11 + 8) % 49),
+    [runeCell, setRuneCell] = useState((level * 13 + 2) % 49),
+    [vaultOpened, setVaultOpened] = useState(false),
+    [mineProgress, setMineProgress] = useState(0),
+    [mineStage, setMineStage] = useState(0),
+    [runeCount, setRuneCount] = useState(0),
+    [runeBoostUntil, setRuneBoostUntil] = useState(0),
+    [legendaryCharge, setLegendaryCharge] = useState(0),
+    [legendaryReady, setLegendaryReady] = useState(false),
+    [legendaryColor] = useState((level + 3) % (level < 6 ? 5 : 6)),
+    [mirrorRow, setMirrorRow] = useState<number | null>(null),
+    [crownPhase, setCrownPhase] = useState(0);
   const drag = useRef([0, 0]);
   const phaseRef = useRef(0);
   useEffect(() => {
@@ -208,7 +226,15 @@ export default function Round({
     let combo = 0,
       total = extra,
       secretHits = 0,
-      resonance = chargedColor;
+      resonance = chargedColor,
+      guardianRemaining = guardianHp,
+      vaultProgressLocal = vaultProgress,
+      vaultOpenedLocal = vaultOpened,
+      mineProgressLocal = mineProgress,
+      mineStageLocal = mineStage,
+      legendaryChargeLocal = legendaryCharge,
+      legendaryReadyLocal = legendaryReady,
+      runeCellLocal = runeCell;
     const secretColor = (level + 2) % (level < 6 ? 5 : 6);
     while (hits.length) {
       if (resonance !== null && hits.some(i => a[i] === resonance)) {
@@ -226,13 +252,77 @@ export default function Round({
       const points =
         (hits.length + hits.filter((i) => a[i] === focus).length) *
         10 *
-        Math.min(hasFeature("comboBoost")?6:4, combo) * (hasFeature("tripleScore")?3:hasFeature("doubleScore")?2:1);
+        Math.min(hasFeature("comboBoost")?6:4, combo) *
+        (Date.now() < runeBoostUntil ? 2 : 1) *
+        (hasFeature("tripleScore")?3:hasFeature("doubleScore")?2:1);
       total += points;
       fx(combo > 1 ? `مذهل! × ${combo}  +${points}` : `+${points}`);
       play(combo === 1 && source >= 0 ? "power" : "match");
       await sleep(source >= 0 && combo === 1 ? 550 : 270);
       mark([]);
+      const cleared = new Set(hits);
+      const melted = iceCells.filter(cell => hits.some(h => Math.abs((h % 7) - (cell % 7)) + Math.abs(Math.floor(h / 7) - Math.floor(cell / 7)) <= 1));
+      if (melted.length) {
+        setIceCells(current => current.filter(cell => !melted.includes(cell)));
+        fx("ذابت الجواهر الجليدية! ❄️");
+      }
+      const cursedCleared = cursedCells.filter(cell => cleared.has(cell));
+      if (cursedCleared.length) {
+        setCursedCells(current => {
+          const remaining = current.filter(cell => !cleared.has(cell));
+          const neighbors = cursedCleared.flatMap(cell => [cell-1,cell+1,cell-7,cell+7].filter(n => n>=0 && n<49 && !(cell%7===0&&n===cell-1) && !(cell%7===6&&n===cell+1) && !cleared.has(n)));
+          const spread = neighbors.find(n => !remaining.includes(n));
+          return spread === undefined ? remaining : [...remaining, spread];
+        });
+        fx("طهّرت جوهرة ملعونة! احذر من انتشار اللعنة 🟣");
+      }
+      if (guardianRemaining > 0) {
+        const damage = hits.length * 24 + combo * 35;
+        guardianRemaining = Math.max(0, guardianRemaining - damage);
+        setGuardianHp(guardianRemaining);
+        if (guardianRemaining === 0) { total += 450; fx("سقط حارس المملكة! مكافأة +٤٥٠ 👑"); }
+        else fx("ضربة للحارس! -" + damage + " صحة");
+      }
+      vaultProgressLocal += hits.length;
+      if (!vaultOpenedLocal && vaultProgressLocal >= 14 && combo >= 2) {
+        vaultOpenedLocal = true;
+        setVaultOpened(true);
+        total += 280;
+        fx("فُتح الصندوق السري! كنز +٢٨٠ 💰");
+      }
+      setVaultProgress(vaultProgressLocal);
+      mineProgressLocal += hits.length;
+      if (mineStageLocal < 3 && mineProgressLocal >= 18) {
+        mineProgressLocal -= 18;
+        mineStageLocal += 1;
+        setMineProgress(mineProgressLocal);
+        setMineStage(mineStageLocal);
+        total += 220 + (mineStageLocal - 1) * 100;
+        fx("منجم الجواهر: اكتملت مرحلة التعدين! +" + (220 + (mineStageLocal - 1) * 100) + " ⛏️");
+      } else setMineProgress(mineProgressLocal);
+      if (combo >= 2 && hits.includes(runeCellLocal)) {
+        runeCellLocal = (runeCellLocal + 17) % 49;
+        setRuneCell(runeCellLocal);
+        setRuneCount(current => {
+          const next = current + 1;
+          if (next >= 3) { setRuneBoostUntil(Date.now() + 10000); fx("اكتملت رموز المملكة! مضاعف نقاط لمدة ١٠ ثوانٍ ✨"); return 0; }
+          fx("جمعت رمزًا من رموز المملكة! ᚱ");
+          return next;
+        });
+      }
+      if (!legendaryReadyLocal) {
+        legendaryChargeLocal += hits.length;
+        if (legendaryChargeLocal >= 20) {
+          legendaryChargeLocal = 20;
+          legendaryReadyLocal = true;
+          setLegendaryCharge(20);
+          setLegendaryReady(true);
+          fx("الجوهرة الأسطورية اكتملت! اضغط جوهرة بلونها لإطلاق الانفجار 💎");
+        } else setLegendaryCharge(legendaryChargeLocal);
+      }
       a = fall(a, hits, level);
+      const [portalA, portalB] = portalCells;
+      [a[portalA], a[portalB]] = [a[portalB], a[portalA]];
       setBoard(a);
       bump((e) => e + 1);
       setScore(score + total);
@@ -260,6 +350,19 @@ export default function Round({
   }
   async function tap(j: number, i = selected) {
     if (busy || !active || count || !time) return;
+    if (legendaryReady && board[j] === legendaryColor) {
+      setLegendaryReady(false);
+      setLegendaryCharge(0);
+      const blast = board.flatMap((value, index) => value === legendaryColor ? [index] : []);
+      fx("انفجار الجوهرة الأسطورية! 💥");
+      void resolve(board, blast, 500);
+      return;
+    }
+    if (iceCells.includes(j) || (i >= 0 && iceCells.includes(i))) {
+      fx("هذه الجوهرة محبوسة بالجليد! طابق الجواهر المجاورة لتحريرها ❄️");
+      select(-1);
+      return;
+    }
     if (
       i < 0 ||
       Math.abs((i % 7) - (j % 7)) +
@@ -362,6 +465,40 @@ export default function Round({
     }
     void resolve(board, hits, extra, id);
   }
+  useEffect(() => {
+    if (!active || count || busy) return;
+    const timer = window.setInterval(() => {
+      setCursedCells(current => {
+        if (!current.length || current.length >= 9) return current;
+        const source = current[phaseRef.current % current.length];
+        const candidates = [source - 1, source + 1, source - 7, source + 7].filter(n => n >= 0 && n < 49 && !(source % 7 === 0 && n === source - 1) && !(source % 7 === 6 && n === source + 1) && !current.includes(n));
+        if (!candidates.length) return current;
+        fx("انتشرت لعنة الجواهر! اكسر الجوهرة الملعونة قبل أن تتوسع ☠️");
+        return [...current, candidates[(phaseRef.current + level) % candidates.length]];
+      });
+    }, 12000);
+    return () => window.clearInterval(timer);
+  }, [active, count, busy, level]);
+  useEffect(() => {
+    if (!active || count || busy) return;
+    const timer = window.setInterval(() => {
+      const row = (level * 3 + Math.floor(Date.now() / 25000)) % 7;
+      setBoard(current => {
+        const next = current.slice();
+        const start = row * 7;
+        next.splice(start, 7, ...current.slice(start, start + 7).reverse());
+        return next;
+      });
+      setMirrorRow(row);
+      fx("المرآة السحرية قلبت صف الجواهر! 🪞");
+      window.setTimeout(() => { setMirrorRow(null); fx(""); }, 1100);
+    }, 25000);
+    return () => window.clearInterval(timer);
+  }, [active, count, level, busy]);
+  useEffect(() => {
+    if (level !== 103) return;
+    setCrownPhase(Math.min(3, Math.floor((score / Math.max(1, goal)) * 3)));
+  }, [level, score, goal]);
   return (
     <main className={`round screen ${premiumLevel ? "vip-level-game" : ""}`}>
       {cinemaIntro && <div className="vip-entry-cinema" role="status" aria-label="مشهد دخول المستوى المميز"><div className="vip-entry-sky"/><div className="vip-entry-rays"/><div className="vip-entry-ring vip-entry-ring-one"/><div className="vip-entry-ring vip-entry-ring-two"/><div className="vip-entry-gem">{level>=101?["🌌","🐉","👑"][level-101]:"💎"}</div><div className="vip-entry-title"><small>تجربة النخبة • بوابة المستوى</small><strong>المستوى {level.toLocaleString("ar-SA")}</strong><span>تم فتح بوابتك الخاصة</span></div><div className="vip-entry-stars">✦　✧　✦　✧　✦</div></div>}
@@ -395,6 +532,15 @@ export default function Round({
           <span>🌀 تحوّل الميدان: {phase}</span>
           <span className={secretClaimed ? "secret-found" : ""}>{secretClaimed ? "🔓 تم كشف سر المملكة" : `🔒 سر مخفي ${secretProgress}/9`}</span>
           {chargedColor !== null && <span className="resonance-ready">💠 جوهرة رنانة جاهزة</span>}
+        </div>
+        <div className="kingdom-mechanics-hud" aria-live="polite">
+          {(level % 10 === 0 || level >= 101) && guardianHp > 0 && <span className="guardian-meter">🐉 الحارس <b>{guardianHp}</b></span>}
+          <span className={vaultOpened ? "mechanic-done" : ""}>🗝️ {vaultOpened ? "الصندوق فُتح" : `الصندوق ${vaultProgress}/14`}</span>
+          <span>⛏️ المنجم {mineStage}/3</span>
+          <span>ᚱ الرموز {runeCount}/3</span>
+          <span className={legendaryReady ? "mechanic-legendary-ready" : ""}>💎 الأسطورية {legendaryReady ? "جاهزة!" : `${legendaryCharge}/20`}</span>
+          {mirrorRow !== null && <span>🪞 انعكاس الصف {mirrorRow + 1}</span>}
+          {level === 103 && <span className="crown-challenge">👑 التاج {crownPhase}/3</span>}
         </div>
         <div
           className={`board shape${level % 4} level-skin-${(level - 1) % 15}`}
@@ -430,6 +576,12 @@ export default function Round({
               <div key={epoch} className={hit.includes(i) ? "burst" : "drop"}>
                 <Icon id={8 + v} />
                 {chargedColor === v && <span className="resonance-mark" aria-label="جوهرة رنانة">✦</span>}
+                {cursedCells.includes(i) && <span className="mechanic-cell-mark curse-mark" title="جوهرة ملعونة">☠</span>}
+                {iceCells.includes(i) && <span className="mechanic-cell-mark ice-mark" title="جوهرة محبوسة بالجليد">❄</span>}
+                {portalCells.includes(i) && <span className="mechanic-cell-mark portal-mark" title="بوابة ناقلة">🌀</span>}
+                {i === vaultCell && !vaultOpened && <span className="mechanic-cell-mark vault-mark" title="صندوق سري">🔒</span>}
+                {i === runeCell && <span className="mechanic-cell-mark rune-mark" title="رمز المملكة">ᚱ</span>}
+                {legendaryReady && board[i] === legendaryColor && <span className="mechanic-cell-mark legendary-mark" title="الجوهرة الأسطورية">✦</span>}
               </div>
             </button>
           ))}
