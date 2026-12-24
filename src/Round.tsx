@@ -221,14 +221,13 @@ export default function Round({
       shop();
       return;
     }
+    // Every use consumes exactly one unit. The doublePower entitlement
+    // doubles the power's effect; it must never make purchased stock infinite.
     update((a) => ({
       ...a,
       day: { ...a.day, uses: a.day.uses + 1 },
-      inventory: a.inventory.map(
-        (v, i) =>
-          v -
-          (i === item && !hasFeature("doublePower") ? 1 : 0) +
-          (tier && id === 3 && i === bonusIds[tier] ? 1 : 0),
+      inventory: a.inventory.map((v, i) =>
+        i === item ? Math.max(0, v - 1) : v
       ),
     }));
     play("power");
