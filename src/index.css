@@ -1699,7 +1699,7 @@ select {
 .victory-orbit{position:absolute;width:min(78vw,440px);aspect-ratio:1;border:2px solid var(--victory-edge,#fff8);border-radius:50%;box-shadow:0 0 24px var(--victory-glow,#a78bfa88);animation:victory-orbit 5s ease-in-out infinite}
 .victory-orbit-two{width:min(92vw,520px);transform:rotateX(65deg);animation-duration:7s;animation-direction:reverse;border-style:dashed}
 .victory-particles{position:absolute;inset:0;overflow:hidden}
-.victory-particles i{position:absolute;left:calc(var(--particle-i) * 4.1%);top:calc(var(--particle-i) * 2.7%);font-style:normal;color:var(--victory-edge,#fff);font-size:clamp(12px,2.8vw,24px);text-shadow:0 0 12px var(--victory-glow,#fff);animation:victory-spark 2.8s ease-in-out var(--particle-delay) infinite}
+.victory-particles i{position:absolute;left:0;top:0;font-style:normal;color:var(--victory-edge,#fff);font-size:clamp(12px,2.8vw,24px);text-shadow:0 0 12px var(--victory-glow,#fff);animation:victory-spark 2.8s ease-in-out var(--particle-delay) infinite}
 .victory-cinema>strong,.victory-cinema>small{position:relative;z-index:2;padding:5px 16px;border-radius:99px;background:#100725bb;color:#fff;text-shadow:0 2px 9px #000;font-weight:1000;text-align:center}
 .victory-cinema>strong{font-size:clamp(20px,4.5vw,34px);color:var(--victory-edge,#fff);letter-spacing:.03em}
 .victory-cinema>small{font-size:clamp(13px,2.8vw,19px)}
