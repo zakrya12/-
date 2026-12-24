@@ -427,7 +427,7 @@ export default function Round({
               <div className="victory-rune">{worldCrests[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]}</div>
               <div className="victory-orbit victory-orbit-one" />
               <div className="victory-orbit victory-orbit-two" />
-              <div className="victory-particles">{range(level >= 101 ? 34 : 22).map(i => <i key={i} style={{ "--particle-i": i, "--particle-delay": `${(i % 9) * -0.23}s` } as React.CSSProperties}>{["✦","◆","✧","●","✺"][i % 5]}</i>)}</div>
+              <div className="victory-particles">{range(level >= 101 ? 34 : 22).map(i => <i key={i} style={{ left: `${(i * 43 + 7) % 100}%`, top: `${(i * 29 + 5) % 100}%`, "--particle-delay": `${(i % 9) * -0.23}s` } as React.CSSProperties}>{["✦","◆","✧","●","✺"][i % 5]}</i>)}</div>
               <strong>{level >= 101 ? worldNames[level - 91] : worldNames[Math.floor((level - 1) / 10)]}</strong>
               <small>{level === 103 ? "تُوّجت أسطورة المملكة!" : level === 102 ? "قوة التنين أصبحت لك!" : level === 101 ? "فتحت بوابة المجرّات!" : ["انتصار الزمرد","كنز الماس","نبض القلوب","وهج الياقوت","مجد النجوم","ذهب الأبطال","سحر البلور","سر القمر","لمسة السحر","نصر العرش"][Math.floor((level - 1) / 10)]}</small>
             </div>
