@@ -1619,3 +1619,56 @@ select {
 .shop-power-art .shop-product-photo{width:clamp(76px,19vw,112px);height:clamp(76px,19vw,112px);aspect-ratio:1}
 .shop-category .shop-product-photo,.shop-category-intro .shop-product-photo{width:30px;height:30px}
 .shop-power-card:active .shop-product-photo{transform:scale(.92);filter:drop-shadow(0 4px 8px #16052d88)}
+
+
+/* Fifteen rotating level identities: each skin changes gem lighting, tile shape,
+   board surface and highlight treatment so adjacent stages are visibly distinct. */
+.board[class*="level-skin-"]{transition:background .35s,border-color .35s,box-shadow .35s}
+.board[class*="level-skin-"] button{transition:background .25s,border-radius .25s,box-shadow .25s}
+.board[class*="level-skin-"] button>div>img{transition:filter .25s,transform .25s}
+.board.level-skin-0{background:linear-gradient(145deg,#211044,#4a237d);box-shadow:0 0 18px #c084fc88}
+.board.level-skin-0 button{border-radius:50%;background:#8547b477}
+.board.level-skin-0 button>div>img{filter:drop-shadow(0 0 5px #e9d5ff)}
+.board.level-skin-1{background:linear-gradient(145deg,#062c4a,#075985);box-shadow:0 0 18px #38bdf888}
+.board.level-skin-1 button{border-radius:5px 18px 5px 18px;background:#0e749077}
+.board.level-skin-1 button>div>img{filter:hue-rotate(155deg) drop-shadow(0 0 5px #a5f3fc)}
+.board.level-skin-2{background:linear-gradient(145deg,#3b123d,#86198f);box-shadow:0 0 18px #e879f988}
+.board.level-skin-2 button{border-radius:18px;background:#a21caf66}
+.board.level-skin-2 button>div>img{filter:hue-rotate(35deg) saturate(1.35) drop-shadow(0 0 5px #f5d0fe)}
+.board.level-skin-3{background:linear-gradient(145deg,#063b37,#115e59);box-shadow:0 0 18px #2dd4bf88}
+.board.level-skin-3 button{border-radius:4px;background:#0f766e77}
+.board.level-skin-3 button>div>img{filter:hue-rotate(95deg) drop-shadow(0 0 5px #99f6e4)}
+.board.level-skin-4{background:linear-gradient(145deg,#422006,#92400e);box-shadow:0 0 18px #fbbf2488}
+.board.level-skin-4 button{border-radius:12px 12px 3px 3px;background:#b4530977}
+.board.level-skin-4 button>div>img{filter:sepia(.18) saturate(1.4) drop-shadow(0 0 5px #fde68a)}
+.board.level-skin-5{background:linear-gradient(145deg,#431407,#9a3412);box-shadow:0 0 18px #fb923c88}
+.board.level-skin-5 button{border-radius:22px 4px 22px 4px;background:#c2410c77}
+.board.level-skin-5 button>div>img{filter:hue-rotate(-25deg) saturate(1.5) drop-shadow(0 0 5px #fdba74)}
+.board.level-skin-6{background:linear-gradient(145deg,#052e16,#166534);box-shadow:0 0 18px #4ade8088}
+.board.level-skin-6 button{border-radius:8px 20px 8px 20px;background:#15803d77}
+.board.level-skin-6 button>div>img{filter:hue-rotate(70deg) drop-shadow(0 0 5px #bbf7d0)}
+.board.level-skin-7{background:linear-gradient(145deg,#172554,#1d4ed8);box-shadow:0 0 18px #60a5fa88}
+.board.level-skin-7 button{border-radius:3px 3px 18px 18px;background:#1d4ed877}
+.board.level-skin-7 button>div>img{filter:hue-rotate(185deg) drop-shadow(0 0 5px #bfdbfe)}
+.board.level-skin-8{background:linear-gradient(145deg,#312e81,#6d28d9);box-shadow:0 0 18px #a78bfa88}
+.board.level-skin-8 button{border-radius:50% 12% 50% 12%;background:#6d28d977}
+.board.level-skin-8 button>div>img{filter:hue-rotate(220deg) saturate(1.4) drop-shadow(0 0 5px #ddd6fe)}
+.board.level-skin-9{background:linear-gradient(145deg,#713f12,#a16207);box-shadow:0 0 18px #facc1588}
+.board.level-skin-9 button{border-radius:16px 4px 16px 4px;background:#ca8a0477}
+.board.level-skin-9 button>div>img{filter:sepia(.3) saturate(1.7) drop-shadow(0 0 5px #fef08a)}
+.board.level-skin-10{background:linear-gradient(145deg,#1e1b4b,#581c87);box-shadow:0 0 18px #c4b5fd88}
+.board.level-skin-10 button{border-radius:50%;background:#581c8777}
+.board.level-skin-10 button>div>img{filter:hue-rotate(250deg) drop-shadow(0 0 5px #c4b5fd)}
+.board.level-skin-11{background:linear-gradient(145deg,#292524,#78350f);box-shadow:0 0 18px #f59e0b88}
+.board.level-skin-11 button{border-radius:5px 18px 18px 5px;background:#92400e77}
+.board.level-skin-11 button>div>img{filter:sepia(.45) saturate(1.6) drop-shadow(0 0 5px #fcd34d)}
+.board.level-skin-12{background:linear-gradient(145deg,#083344,#155e75);box-shadow:0 0 18px #22d3ee88}
+.board.level-skin-12 button{border-radius:18px 18px 4px 4px;background:#0e749077}
+.board.level-skin-12 button>div>img{filter:hue-rotate(145deg) saturate(1.5) drop-shadow(0 0 5px #67e8f9)}
+.board.level-skin-13{background:linear-gradient(145deg,#1e293b,#475569);box-shadow:0 0 18px #cbd5e188}
+.board.level-skin-13 button{border-radius:2px;background:#64748b77}
+.board.level-skin-13 button>div>img{filter:grayscale(.18) contrast(1.18) drop-shadow(0 0 5px #e2e8f0)}
+.board.level-skin-14{background:linear-gradient(145deg,#3f0b18,#991b1b);box-shadow:0 0 20px #f8717188}
+.board.level-skin-14 button{border-radius:50% 4px 50% 4px;background:#b91c1c77}
+.board.level-skin-14 button>div>img{filter:hue-rotate(-35deg) saturate(1.5) drop-shadow(0 0 6px #fca5a5)}
+@media(prefers-reduced-motion:reduce){.board[class*="level-skin-"],.board[class*="level-skin-"] button,.board[class*="level-skin-"] button>div>img{transition:none}}
