@@ -6,7 +6,7 @@ export type CloudSession = {
   access_token: string;
   refresh_token: string;
   expires_at: number;
-  user: { id: string; email?: string };
+  user: { id: string; email?: string; phone?: string };
 };
 
 function saveSession(session: CloudSession | null) {
@@ -109,9 +109,25 @@ export async function resetPassword(email: string) {
   });
   if (!response.ok) { const data = await response.json(); throw new Error(data.msg || data.message || "تعذر إرسال رابط الاستعادة."); }
 }
-export function signInGoogle() {
-  const redirect = location.origin + location.pathname;
-  location.href = SUPABASE_URL + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(redirect);
+export async function sendPhoneCode(phone: string) {
+  const response = await fetch(SUPABASE_URL + "/auth/v1/otp", {
+    method: "POST", headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ phone, create_user: true }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.msg || data.message || data.error_description || "تعذر إرسال رمز الهاتف. تأكد من تفعيل SMS في Supabase.");
+}
+export async function verifyPhoneCode(phone: string, token: string): Promise<CloudSession> {
+  const response = await fetch(SUPABASE_URL + "/auth/v1/verify", {
+    method: "POST", headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ phone, token, type: "sms" }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.msg || data.message || data.error_description || "رمز التحقق غير صحيح أو انتهت صلاحيته.");
+  if (!data.access_token || !data.refresh_token || !data.user?.id) throw new Error("لم تكتمل جلسة الهاتف. حاول إرسال رمز جديد.");
+  const session: CloudSession = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: Date.now() + Number(data.expires_in || 3600) * 1000, user: data.user };
+  saveSession(session);
+  return session;
 }
 export async function signOut() {
   const session = readSession();
