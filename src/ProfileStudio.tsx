@@ -120,8 +120,9 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
   async function updateSettings(patch: Partial<Settings>) {
     if(!session)return toast("سجّل الدخول لحفظ المظهر على حسابك.");
     const next={...settings,...patch,user_id:session.user.id,updated_at:new Date().toISOString()};
+    const {coin_balance:_protectedBalance,...safeSettings}=next;
     try {
-      await cloudRequest("/rest/v1/player_profile_settings?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(next)});
+      await cloudRequest("/rest/v1/player_profile_settings?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(safeSettings)});
       setSettings(next);toast("تم حفظ مظهر الملف الشخصي في حسابك.");
     } catch(e){toast("تعذر حفظ التغيير: "+friendlyError(e));}
   }
