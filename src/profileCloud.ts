@@ -119,3 +119,16 @@ export async function signOut() {
   saveSession(null);
 }
 export function currentSession() { return readSession(); }
+
+export async function updatePassword(password: string) {
+  let session = readSession();
+  if (!session) throw new Error("انتهت جلسة استعادة كلمة المرور. افتح الرابط مرة أخرى.");
+  session = await refreshSession(session);
+  const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+    method: "PUT",
+    headers: { apikey: SUPABASE_KEY, authorization: "Bearer " + session.access_token, "content-type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.msg || data.message || "تعذر تحديث كلمة المرور.");
+}
