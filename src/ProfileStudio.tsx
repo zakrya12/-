@@ -33,6 +33,11 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
   const [newPassword,setNewPassword] = useState("");
   const [category,setCategory] = useState<Category>("frame");
   const [owned,setOwned] = useState<string[]>([]);
+  const [ownedUntil,setOwnedUntil] = useState<Record<string,string|null>>({});
+  const [purchaseItem,setPurchaseItem] = useState<Cosmetic|null>(null);
+  const [durationUnit,setDurationUnit] = useState<"hour"|"day"|"month">("day");
+  const [durationCount,setDurationCount] = useState(1);
+  const [storeNow,setStoreNow] = useState(Date.now());
   const [settings,setSettings] = useState<Settings>({});
   const [history,setHistory] = useState<Array<{title:string;achieved_at:string}>>([]);
   const [cloudReady,setCloudReady] = useState(false);
@@ -40,23 +45,28 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
   const [search,setSearch] = useState("");
   const [subtab,setSubtab] = useState<"store"|"achievements"|"account">("store");
   const playerStats = useMemo(()=>({bestLevel:Math.max(player.level,...player.won,1),gems:player.coins,points:player.totalScore||0,played:player.gamesPlayed||0,wins:player.won.length,streak:player.winStreak||0}),[player.level,player.won,player.coins,player.totalScore,player.gamesPlayed,player.winStreak]);
-  const selectedFrame = catalog.find(x=>x.key===settings.active_frame_key);
-  const selectedBackground = catalog.find(x=>x.key===settings.active_background_key);
-  const selectedNameFrame = catalog.find(x=>x.key===settings.active_name_frame_key);
-  const selectedNameStyle = catalog.find(x=>x.key===settings.active_name_color_key);
-  const currentId = settings.custom_player_id || playerId.slice(0,8).toUpperCase();
+  useEffect(()=>{const timer=window.setInterval(()=>setStoreNow(Date.now()),30000);return()=>window.clearInterval(timer);},[]);
+  const hasOwnedCosmetic=(key:string)=>owned.includes(key)&&(!ownedUntil[key]||new Date(ownedUntil[key]!).getTime()>storeNow);
+  const selectedFrame = hasOwnedCosmetic(settings.active_frame_key||"") ? catalog.find(x=>x.key===settings.active_frame_key) : undefined;
+  const selectedBackground = hasOwnedCosmetic(settings.active_background_key||"") ? catalog.find(x=>x.key===settings.active_background_key) : undefined;
+  const selectedNameFrame = hasOwnedCosmetic(settings.active_name_frame_key||"") ? catalog.find(x=>x.key===settings.active_name_frame_key) : undefined;
+  const selectedNameStyle = hasOwnedCosmetic(settings.active_name_color_key||"") ? catalog.find(x=>x.key===settings.active_name_color_key) : undefined;
+  const selectedPlayerId = catalog.find(x=>x.category==="player_id"&&x.value===settings.custom_player_id);
+  const currentId = selectedPlayerId&&hasOwnedCosmetic(selectedPlayerId.key) ? settings.custom_player_id! : playerId.slice(0,8).toUpperCase();
 
   async function loadCloud(active: CloudSession) {
     setCloudReady(false);
     try {
       await cloudRequest("/rest/v1/player_account_links?on_conflict=user_id", {method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:active.user.id,player_id:playerId})});
       const results = await Promise.all([
-        cloudRequest("/rest/v1/player_profile_cosmetics?select=cosmetic_key,category,price,acquired_at&order=acquired_at.desc"),
+        cloudRequest("/rest/v1/player_profile_cosmetics?select=cosmetic_key,category,price,acquired_at,expires_at&order=acquired_at.desc"),
         cloudRequest("/rest/v1/player_profile_settings?select=*&limit=1"),
         cloudRequest("/rest/v1/player_profile_achievements?select=title,achieved_at&order=achieved_at.desc&limit=30")
       ]);
       const items=results[0], profiles=results[1], achievements=results[2];
-      setOwned(Array.isArray(items)?items.map((x:any)=>x.cosmetic_key):[]);
+      const cosmeticRows=Array.isArray(items)?items:[];
+      setOwned(cosmeticRows.filter((x:any)=>!x.expires_at||new Date(x.expires_at).getTime()>Date.now()).map((x:any)=>x.cosmetic_key));
+      setOwnedUntil(Object.fromEntries(cosmeticRows.map((x:any)=>[x.cosmetic_key,x.expires_at||null])));
       const saved = Array.isArray(profiles)&&profiles[0] ? profiles[0] as Settings : null;
       if (saved) {
         setSettings(saved);
@@ -114,28 +124,51 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
   async function updateSettings(patch: Partial<Settings>) {
     if(!session)return toast("سجّل الدخول لحفظ المظهر على حسابك.");
     const next={...settings,...patch,user_id:session.user.id,updated_at:new Date().toISOString()};
+    const safeSettings={...next}; delete safeSettings.coin_balance;
     try {
-      await cloudRequest("/rest/v1/player_profile_settings?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(next)});
+      await cloudRequest("/rest/v1/player_profile_settings?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(safeSettings)});
       setSettings(next);toast("تم حفظ مظهر الملف الشخصي في حسابك.");
     } catch(e){toast("تعذر حفظ التغيير: "+friendlyError(e));}
   }
-  async function buy(item:Cosmetic): Promise<void> {
-    if(!session)return toast("سجّل الدخول أولًا حتى تُحفظ المشتريات على جميع أجهزتك.");
-    if(owned.includes(item.key))return equip(item);
-    if(player.coins<item.price)return toast("رصيدك غير كافٍ لشراء "+item.name);
+  function buy(item:Cosmetic): void {
+    if(!session)return toast("أنشئ حسابًا بالبريد الإلكتروني أو سجّل الدخول أولًا لتتمكن من الشراء وحفظ المقتنيات.");
+    setDurationUnit("day");
+    setDurationCount(1);
+    setPurchaseItem(item);
+  }
+  const durationUnitPrice = durationUnit==="hour" ? 1000 : durationUnit==="day" ? 50000 : 200000;
+  const durationTotal = durationUnitPrice * durationCount;
+  const durationLabel = durationUnit==="hour" ? "ساعة" : durationUnit==="day" ? "يوم" : "شهر";
+  async function confirmCosmeticPurchase(): Promise<void> {
+    if(!purchaseItem||!session)return;
+    if(durationCount<1||!Number.isInteger(durationCount))return toast("اختر مدة صحيحة.");
+    if(player.coins<durationTotal)return toast("رصيدك غير كافٍ. تحتاج "+durationTotal.toLocaleString("ar-SA")+" جوهرة.");
     setBusy(true);
     try {
-      await cloudRequest("/rest/v1/player_profile_cosmetics?on_conflict=user_id,cosmetic_key",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({user_id:session.user.id,cosmetic_key:item.key,category:item.category==="name_style"?"name_color":item.category,price:item.price})});
-      setOwned(old=>old.includes(item.key)?old:[...old,item.key]);
-      onChange({coins:player.coins-item.price});
+      const result=await cloudRequest("/functions/v1/kingdom-api",{method:"POST",body:JSON.stringify({
+        action:"cosmetic_purchase",
+        player_id:playerId,
+        cosmetic_key:purchaseItem.key,
+        category:purchaseItem.category==="name_style"?"name_color":purchaseItem.category,
+        duration_unit:durationUnit,
+        duration_count:durationCount
+      })});
+      const balance=Number(result?.balance);
+      const expiresAt=String(result?.expires_at||"");
+      if(!Number.isFinite(balance)||!expiresAt)throw new Error("استجابة الشراء غير مكتملة.");
+      setOwned(old=>old.includes(purchaseItem.key)?old:[...old,purchaseItem.key]);
+      setOwnedUntil(old=>({...old,[purchaseItem.key]:expiresAt}));
+      onChange({coins:balance});
+      const item=purchaseItem;
+      setPurchaseItem(null);
       const patch:Partial<Settings> = item.category==="frame"?{active_frame_key:item.key}:item.category==="background"?{active_background_key:item.key}:item.category==="name_frame"?{active_name_frame_key:item.key}:item.category==="player_id"?{custom_player_id:item.value}:{active_name_color_key:item.key,active_name_glow_key:item.key};
       await updateSettings(patch);
-      toast("تم شراء "+item.name+" وتجهيزه بنجاح.");
+      toast("تم شراء "+item.name+" لمدة "+durationCount+" "+durationLabel+" بنجاح. ينتهي في "+new Date(expiresAt).toLocaleString("ar-SA"));
     } catch(e){toast("لم تكتمل عملية الشراء: "+friendlyError(e));}
     finally{setBusy(false);}
   }
   async function equip(item:Cosmetic): Promise<void> {
-    if(!owned.includes(item.key))return buy(item);
+    if(!hasOwnedCosmetic(item.key))return buy(item);
     const patch:Partial<Settings> = item.category==="frame"?{active_frame_key:item.key}:item.category==="background"?{active_background_key:item.key}:item.category==="name_frame"?{active_name_frame_key:item.key}:item.category==="player_id"?{custom_player_id:item.value}:{active_name_color_key:item.key};
     await updateSettings(patch);
   }
@@ -144,7 +177,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
     try { if(navigator.share) await navigator.share({title:"بطاقة لاعب مملكة الجواهر",text}); else {await navigator.clipboard.writeText(text);toast("تم نسخ بطاقة اللاعب لمشاركتها.");} } catch {}
   }
   const filtered = catalog.filter(x=>x.category===category && (!search || x.name.includes(search) || x.key.includes(search)));
-  const ownedCount = owned.length;
+  const ownedCount = owned.filter(key=>hasOwnedCosmetic(key)).length;
   const previewStyle = selectedBackground ? {background:"radial-gradient(circle at 20% 15%,hsla("+selectedBackground.hue+",90%,75%,.45),transparent 42%),linear-gradient(135deg,hsl("+selectedBackground.hue+" 65% 28%),#160a35 85%)"} : {};
   const nameStyle = selectedNameStyle ? {color:"hsl("+selectedNameStyle.hue+" 95% 78%)",textShadow:"0 0 7px hsl("+selectedNameStyle.hue+" 100% 65%),0 0 18px hsl("+selectedNameStyle.hue+" 100% 50%)"} : {};
   const nameFrameStyle = selectedNameFrame ? {padding:"3px 9px",border:"1px solid hsl("+selectedNameFrame.hue+" 95% 75%)",borderRadius:"12px",background:"linear-gradient(135deg,hsl("+selectedNameFrame.hue+" 70% 30% / .8),#160a35)"} : {};
@@ -168,7 +201,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
     <div className="profile-stats-grid">
       {[[playerStats.bestLevel,"أعلى مستوى","🏆"],[playerStats.gems.toLocaleString("ar-SA"),"الجواهر","💎"],[playerStats.points.toLocaleString("ar-SA"),"مجموع النقاط","⭐"],[playerStats.played,"مرات اللعب","🎮"],[playerStats.wins,"الانتصارات","👑"],[playerStats.streak,"سلسلة الفوز","🔥"]].map(([value,label,icon])=><div className="profile-stat" key={String(label)}><span>{icon}</span><b>{value}</b><small>{label}</small></div>)}
     </div>
-    <div className="profile-cloud-status">{session?<><BadgeCheck size={16}/> الحساب متصل · {session.user.email||"حساب اللاعب"} <button type="button" onClick={async()=>{await signOut();setSession(null);setCloudReady(false);setOwned([]);setSettings({});toast("تم تسجيل الخروج.");}}><LogOut size={14}/> خروج</button></>:<><LockKeyhole size={16}/> اربط حسابك لحفظ المشتريات والإحصائيات بين الأجهزة</>}</div>
+    <div className="profile-cloud-status">{session?<><BadgeCheck size={16}/> الحساب متصل · {session.user.email||"حساب اللاعب"} <button type="button" onClick={async()=>{await signOut();setSession(null);setCloudReady(false);setOwned([]);setOwnedUntil({});setSettings({});toast("تم تسجيل الخروج.");}}><LogOut size={14}/> خروج</button></>:<><LockKeyhole size={16}/> اربط حسابك لحفظ المشتريات والإحصائيات بين الأجهزة</>}</div>
     {!session&&<div className="profile-auth-card">
       <div className="profile-auth-title"><UserRound/><div><b>{authMode==="login"?"تسجيل الدخول إلى حسابك":"إنشاء حساب لاعب جديد"}</b><small>بياناتك ومقتنياتك تبقى معك عند تغيير الهاتف</small></div></div>
       {recoveryMode ? <>
@@ -192,11 +225,14 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
       <button className={subtab==="account"?"active":""} onClick={()=>setSubtab("account")}><UserRound size={15}/> الحساب</button>
     </div>
     {subtab==="store"&&<div className="profile-store">
-      <div className="profile-store-head"><div><h3>متجر هوية اللاعب</h3><p>240 قطعة لتصميم ملفك كما تحب</p></div><strong><Gem size={16}/>{player.coins.toLocaleString("ar-SA")}</strong></div>
+      <div className="profile-store-head"><div><h3>متجر هوية اللاعب</h3><p>240 قطعة لتصميم ملفك كما تحب • مشترياتك مرتبطة بحسابك</p></div><strong className="profile-store-balance"><Gem size={18}/>{player.coins.toLocaleString("ar-SA")} <small>جوهرة</small></strong></div>
+      <div className="profile-duration-prices"><span>⏱️ الساعة <b>1,000</b></span><span>📅 اليوم <b>50,000</b></span><span>👑 الشهر <b>200,000</b></span></div>
+      {!session&&<div className="profile-store-login-note"><LockKeyhole/><div><b>الشراء متاح لأصحاب الحسابات</b><small>سجّل الدخول أو أنشئ حسابًا بالبريد الإلكتروني بالأعلى لتحفظ مشترياتك وتستخدمها على أي جهاز.</small></div></div>}
       <div className="profile-store-categories">{(Object.keys(labels) as Category[]).map(key=><button type="button" key={key} className={category===key?"active":""} onClick={()=>setCategory(key)}>{labels[key]} <small>{catalog.filter(x=>x.category===key).length}</small></button>)}</div>
       <input className="profile-search" placeholder="ابحث عن مظهر أو إطار…" value={search} onChange={e=>setSearch(e.target.value)}/>
-      <div className="profile-cosmetic-grid">{filtered.map(item=>{const isOwned=owned.includes(item.key);const activeKey=item.category==="frame"?settings.active_frame_key===item.key:item.category==="background"?settings.active_background_key===item.key:item.category==="name_frame"?settings.active_name_frame_key===item.key:item.category==="player_id"?settings.custom_player_id===item.value:settings.active_name_color_key===item.key;return <article className={"profile-cosmetic-card "+(item.animated?"animated ":"")+(activeKey?"equipped":"")} key={item.key} style={{"--cosmetic-hue":item.hue+"deg"} as React.CSSProperties & {"--cosmetic-hue": string}}><div className="profile-cosmetic-preview">{item.category==="background"?<span>{item.sample}</span>:item.category==="frame"?<span className="mini-avatar">{item.sample}</span>:item.category==="player_id"?<span className="mini-id">{item.value}</span>:<span className="mini-name">{item.sample}</span>}</div><b>{item.name}</b><small>{item.rarity}{item.animated?" · متحرك":""}</small>{activeKey?<button type="button" disabled>مجهز حاليًا</button>:<button type="button" disabled={busy||!session} onClick={()=>isOwned?void equip(item):void buy(item)}>{isOwned?"تجهيز":"شراء"} {isOwned?"":<span><Gem size={12}/>{item.price.toLocaleString("ar-SA")}</span>}</button>}</article>;})}</div>
-      <p className="profile-store-foot">المملوك: {ownedCount} قطعة · سجّل الدخول لتفعيل الشراء والحفظ السحابي.</p>
+      <div className="profile-cosmetic-grid">{filtered.map(item=>{const expires=ownedUntil[item.key];const isOwned=hasOwnedCosmetic(item.key);const isExpired=!!expires&&new Date(expires).getTime()<=storeNow;const activeKey=isOwned&&(item.category==="frame"?settings.active_frame_key===item.key:item.category==="background"?settings.active_background_key===item.key:item.category==="name_frame"?settings.active_name_frame_key===item.key:item.category==="player_id"?settings.custom_player_id===item.value:settings.active_name_color_key===item.key);return <article className={"profile-cosmetic-card "+(item.animated?"animated ":"")+(activeKey?"equipped":"")+(isExpired?" expired":"")} key={item.key} style={{"--cosmetic-hue":item.hue+"deg"} as React.CSSProperties & {"--cosmetic-hue": string}}><div className="profile-cosmetic-preview">{item.category==="background"?<span>{item.sample}</span>:item.category==="frame"?<span className="mini-avatar">{item.sample}</span>:item.category==="player_id"?<span className="mini-id">{item.value}</span>:<span className="mini-name">{item.sample}</span>}</div><b>{item.name}</b><small>{item.rarity}{item.animated?" · متحرك":""}</small>{isOwned?<small className="profile-cosmetic-expiry">{expires?"نشط حتى "+new Date(expires).toLocaleDateString("ar-SA"):"مملوك دائمًا"}</small>:isExpired?<small className="profile-cosmetic-expiry expired-label">انتهت الصلاحية • جدّد الآن</small>:<small className="profile-cosmetic-expiry">اختر مدة التفعيل</small>}{activeKey?<div className="profile-cosmetic-actions"><button type="button" disabled>مجهز حاليًا</button><button type="button" disabled={busy||!session} onClick={()=>buy(item)}>تمديد المدة</button></div>:isOwned?<div className="profile-cosmetic-actions"><button type="button" disabled={busy||!session} onClick={()=>void equip(item)}>تجهيز</button><button type="button" disabled={busy||!session} onClick={()=>buy(item)}>تمديد المدة</button></div>:<button type="button" disabled={busy||!session} onClick={()=>buy(item)}>{isExpired?"تجديد الميزة":"اختيار المدة والشراء"} <span><Gem size={12}/> من 1,000</span></button>}</article>;})}</div>
+      <p className="profile-store-foot">المملوك النشط: {ownedCount} قطعة · تُحفظ المشتريات على حسابك ويمكن استعادتها بعد تسجيل الدخول من جهاز آخر.</p>
+      {purchaseItem&&<div className="profile-purchase-backdrop" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy)setPurchaseItem(null);}}><section className="profile-purchase-modal" role="dialog" aria-modal="true" aria-label="اختيار مدة الشراء"><button type="button" className="profile-purchase-close" disabled={busy} onClick={()=>setPurchaseItem(null)}>×</button><div className="profile-purchase-emblem">{purchaseItem.sample}</div><span className="profile-purchase-kicker">متجر هوية اللاعب • تفعيل مؤقت</span><h3>{purchaseItem.name}</h3><p>اختر مدة الميزة. عند التجديد تُضاف المدة الجديدة إلى نهاية المدة الحالية.</p><div className="profile-duration-options"><button type="button" className={durationUnit==="hour"?"active":""} onClick={()=>setDurationUnit("hour")}>ساعة <b>1,000</b></button><button type="button" className={durationUnit==="day"?"active":""} onClick={()=>setDurationUnit("day")}>يوم <b>50,000</b></button><button type="button" className={durationUnit==="month"?"active":""} onClick={()=>setDurationUnit("month")}>شهر <b>200,000</b></button></div><div className="profile-duration-count"><button type="button" disabled={durationCount<=1} onClick={()=>setDurationCount(v=>Math.max(1,v-1))}>−</button><div><small>عدد {durationLabel}</small><b>{durationCount}</b></div><button type="button" disabled={durationCount>=(durationUnit==="hour"?720:durationUnit==="day"?365:24)} onClick={()=>setDurationCount(v=>Math.min(durationUnit==="hour"?720:durationUnit==="day"?365:24,v+1))}>+</button></div><div className="profile-duration-total"><span>الإجمالي</span><strong><Gem size={19}/>{durationTotal.toLocaleString("ar-SA")} جوهرة</strong></div><small className="profile-duration-balance">رصيدك الحالي: {player.coins.toLocaleString("ar-SA")} • المتبقي بعد الشراء: {Math.max(0,player.coins-durationTotal).toLocaleString("ar-SA")}</small><button type="button" className="profile-duration-confirm" disabled={busy||player.coins<durationTotal} onClick={()=>void confirmCosmeticPurchase()}>{busy?"جارٍ تنفيذ الشراء بأمان…":"تأكيد الشراء وتفعيل الميزة"}</button>{player.coins<durationTotal&&<small className="profile-duration-insufficient">رصيدك لا يكفي. اشحن رصيدك أولًا.</small>}</section></div>}
     </div>}
     {subtab==="achievements"&&<div className="profile-achievements"><h3>أوسمة المملكة وإنجازاتك</h3><p>تُفتح تلقائيًا عند تحقيق عدد الانتصارات المطلوب.</p><div className="profile-achievement-grid">{milestones.map(item=>{const done=playerStats.wins>=item.at;return <div className={"profile-achievement "+(done?"unlocked":"")} key={item.key}><span>{done?"🏆":"🔒"}</span><div><b>{item.title}</b><small>{item.at} انتصار</small></div><strong>{done?"مفتوح":playerStats.wins+"/"+item.at}</strong></div>;})}</div><h3>سجل الإنجازات</h3>{history.length?<div className="profile-history">{history.slice(0,showAllHistory?30:5).map((x,i)=><div key={x.title+i}><Award size={15}/><span>{x.title}</span><time>{new Date(x.achieved_at).toLocaleDateString("ar-SA")}</time></div>)}</div>:<p className="profile-empty">سجّل الدخول وابدأ بتحقيق الانتصارات ليظهر سجل إنجازاتك.</p>}{history.length>5&&<button className="plain" onClick={()=>setShowAllHistory(v=>!v)}>{showAllHistory?"عرض أقل":"عرض السجل كاملًا"}</button>}</div>}
     {subtab==="account"&&<div className="profile-account-panel"><h3>حسابك ومزامنة المملكة</h3><div className="profile-account-row"><span>حالة الحساب</span><b>{session?"متصل":"ضيف على هذا الجهاز"}</b></div><div className="profile-account-row"><span>معرّف اللاعب الأساسي</span><b>{playerId.slice(0,12).toUpperCase()}</b></div><div className="profile-account-row"><span>المعرّف المميز</span><b>{currentId}</b></div><div className="profile-account-row"><span>المقتنيات المحفوظة</span><b>{ownedCount}</b></div><p>عند تسجيل الدخول بنفس البريد على جهاز آخر، يتم تحميل المظاهر والإطارات والإنجازات من قاعدة البيانات.</p>{!session&&<button className="action green" onClick={()=>setSubtab("store")}><LogIn size={16}/> سجّل الدخول للمتابعة</button>}</div>}
