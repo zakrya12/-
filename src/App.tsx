@@ -671,12 +671,12 @@ export default function App() {
             )}
             <button
               style={{ marginInlineStart: `${Math.sin(i * 1.05) * 48}%` }}
-              disabled={i >= p.level && !purchasedLevels.includes(i+1)}
+              disabled={i + 1 > p.level && !purchasedLevels.includes(i+1)}
               className={`${i + 1 === p.level ? "current" : ""} ${p.won.includes(i + 1) ? "won" : ""} ${purchasedLevels.includes(i+1) ? "purchased-node" : ""}`}
               onClick={() => start(i + 1)}
             >
               {i + 1}
-              {purchasedLevels.includes(i+1) ? <span className="purchased-map-crown">👑</span> : i >= p.level ? (
+              {purchasedLevels.includes(i+1) ? <span className="purchased-map-crown">👑</span> : i + 1 > p.level ? (
                 <Lock />
               ) : p.won.includes(i + 1) ? (
                 <Star fill="gold" />
