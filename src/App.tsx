@@ -626,7 +626,7 @@ export default function App() {
               hidden
               type="file"
               accept="image/*"
-              onChange={(e) => pictureTheme(e.target.files?.[0])}
+              onChange={(e) => picture(e.target.files?.[0])}
             />
           </label>
         </div>
@@ -809,7 +809,7 @@ export default function App() {
         </select>
         {(hasFeature("photoTheme", p.photoThemeLevel) || hasFeature("customTheme", p.photoThemeLevel)) ? (
           <label className="row photo-upload"><Upload /> اختر صورة الثيم للمستوى {p.photoThemeLevel}
-            <input hidden type="file" accept="image/*" onChange={(e) => picture(e.target.files?.[0])} />
+            <input hidden type="file" accept="image/*" onChange={(e) => pictureTheme(e.target.files?.[0])} />
           </label>
         ) : <div className="notice"><Lock /> ميزة ثيم الصورة مقفلة لهذا المستوى. اطلب من الإدارة منحها لك.</div>}
         {p.photoTheme && <div className="row"><img className="theme-preview" src={p.photoTheme} alt="معاينة ثيم الصورة" /><button className="mini" onClick={() => change({ photoTheme: "" })}>إزالة الصورة</button></div>}
