@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import "./ProfileStudio.css";
 import { Award, BadgeCheck, Crown, Gem, LockKeyhole, LogIn, LogOut, Share2, Trophy, UserRound } from "lucide-react";
 import type { Player } from "./game";
-import { cloudRequest, consumeAuthRedirect, currentSession, resetPassword, signIn, signInGoogle, signOut, signUp, type CloudSession } from "./profileCloud";
+import { cloudRequest, consumeAuthRedirect, currentSession, resetPassword, signIn, signInGoogle, signOut, signUp, updatePassword, type CloudSession } from "./profileCloud";
 
 type Category = "frame" | "background" | "name_frame" | "player_id" | "name_style";
 type Cosmetic = { key: string; category: Category; name: string; price: number; hue: number; animated: boolean; sample: string; rarity: string; value?: string };
@@ -29,6 +29,8 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
   const [password,setPassword] = useState("");
   const [busy,setBusy] = useState(false);
   const [authMessage,setAuthMessage] = useState("");
+  const [recoveryMode,setRecoveryMode] = useState(()=>location.hash.includes("type=recovery"));
+  const [newPassword,setNewPassword] = useState("");
   const [category,setCategory] = useState<Category>("frame");
   const [owned,setOwned] = useState<string[]>([]);
   const [settings,setSettings] = useState<Settings>({});
@@ -81,6 +83,17 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
     const timer=window.setTimeout(()=>{void cloudRequest("/rest/v1/player_profile_settings?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:session.user.id,coin_balance:player.coins,stats_json:playerStats,player_state:player,updated_at:new Date().toISOString()})}).catch(e=>toast("تعذر حفظ إحصائيات الحساب: "+friendlyError(e)));},500);
     return()=>window.clearTimeout(timer);
   },[session,cloudReady,player]);
+  useEffect(()=>{
+    if(!session||!cloudReady)return;
+    const unlocks=milestones.filter(x=>player.won.length>=x.at);
+    if(!unlocks.length)return;
+    let active=true;
+    void cloudRequest("/rest/v1/player_profile_achievements?on_conflict=user_id,achievement_key",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(unlocks.map(x=>({user_id:session.user.id,achievement_key:x.key,title:x.title})))})
+      .then(()=>cloudRequest("/rest/v1/player_profile_achievements?select=title,achieved_at&order=achieved_at.desc&limit=30"))
+      .then(rows=>{if(active)setHistory(Array.isArray(rows)?rows:[]);})
+      .catch(e=>toast("تعذر مزامنة سجل الإنجازات: "+friendlyError(e)));
+    return()=>{active=false;};
+  },[session,cloudReady,player.won.length]);
   async function submitAuth() {
     if(!email.trim()||!password){setAuthMessage("أدخل البريد الإلكتروني وكلمة المرور.");return;}
     if(password.length<8){setAuthMessage("يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.");return;}
@@ -97,6 +110,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
     finally{setBusy(false);}
   }
   async function doReset(){if(!email.trim())return setAuthMessage("أدخل بريدك الإلكتروني أولًا.");setBusy(true);try{await resetPassword(email.trim());setAuthMessage("إذا كان البريد مسجلاً، سيصلك رابط استعادة كلمة المرور.");}catch(e){setAuthMessage(friendlyError(e));}finally{setBusy(false);}}
+  async function saveNewPassword(){if(newPassword.length<8)return setAuthMessage("يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل.");setBusy(true);try{await updatePassword(newPassword);setRecoveryMode(false);setNewPassword("");setAuthMessage("تم تحديث كلمة المرور بنجاح.");}catch(e){setAuthMessage(friendlyError(e));}finally{setBusy(false);}}
   async function updateSettings(patch: Partial<Settings>) {
     if(!session)return toast("سجّل الدخول لحفظ المظهر على حسابك.");
     const next={...settings,...patch,user_id:session.user.id,updated_at:new Date().toISOString()};
@@ -157,11 +171,17 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
     <div className="profile-cloud-status">{session?<><BadgeCheck size={16}/> الحساب متصل · {session.user.email||"حساب اللاعب"} <button type="button" onClick={async()=>{await signOut();setSession(null);setCloudReady(false);setOwned([]);setSettings({});toast("تم تسجيل الخروج.");}}><LogOut size={14}/> خروج</button></>:<><LockKeyhole size={16}/> اربط حسابك لحفظ المشتريات والإحصائيات بين الأجهزة</>}</div>
     {!session&&<div className="profile-auth-card">
       <div className="profile-auth-title"><UserRound/><div><b>{authMode==="login"?"تسجيل الدخول إلى حسابك":"إنشاء حساب لاعب جديد"}</b><small>بياناتك ومقتنياتك تبقى معك عند تغيير الهاتف</small></div></div>
-      <input type="email" autoComplete="email" placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/>
-      <input type="password" autoComplete={authMode==="login"?"current-password":"new-password"} placeholder="كلمة المرور (8 أحرف على الأقل)" value={password} onChange={e=>setPassword(e.target.value)}/>
-      <button className="action green" disabled={busy} onClick={()=>void submitAuth()}>{busy?"جارٍ التنفيذ…":authMode==="login"?"دخول ومزامنة الحساب":"إنشاء الحساب"}</button>
-      <div className="profile-auth-actions"><button type="button" onClick={()=>{setAuthMode(v=>v==="login"?"signup":"login");setAuthMessage("");}}>{authMode==="login"?"إنشاء حساب جديد":"لدي حساب بالفعل"}</button><button type="button" onClick={()=>void doReset()}>نسيت كلمة المرور؟</button></div>
-      <button className="profile-google-btn" type="button" onClick={()=>signInGoogle()}><span>G</span> المتابعة باستخدام Google</button>
+      {recoveryMode ? <>
+        <p className="profile-auth-message">أدخل كلمة المرور الجديدة لحسابك.</p>
+        <input type="password" autoComplete="new-password" placeholder="كلمة المرور الجديدة" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/>
+        <button className="action green" disabled={busy} onClick={()=>void saveNewPassword()}>{busy?"جارٍ الحفظ…":"حفظ كلمة المرور الجديدة"}</button>
+      </> : <>
+        <input type="email" autoComplete="email" placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/>
+        <input type="password" autoComplete={authMode==="login"?"current-password":"new-password"} placeholder="كلمة المرور (8 أحرف على الأقل)" value={password} onChange={e=>setPassword(e.target.value)}/>
+        <button className="action green" disabled={busy} onClick={()=>void submitAuth()}>{busy?"جارٍ التنفيذ…":authMode==="login"?"دخول ومزامنة الحساب":"إنشاء الحساب"}</button>
+      </>}
+      {!recoveryMode&&<div className="profile-auth-actions"><button type="button" onClick={()=>{setAuthMode(v=>v==="login"?"signup":"login");setAuthMessage("");}}>{authMode==="login"?"إنشاء حساب جديد":"لدي حساب بالفعل"}</button><button type="button" onClick={()=>void doReset()}>نسيت كلمة المرور؟</button></div>}
+      {!recoveryMode&&<button className="profile-google-btn" type="button" onClick={()=>signInGoogle()}><span>G</span> المتابعة باستخدام Google</button>}
       {authMessage&&<p className="profile-auth-message">{authMessage}</p>}
     </div>}
     <div className="profile-subnav">
