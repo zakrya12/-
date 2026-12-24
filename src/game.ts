@@ -138,7 +138,7 @@ export function fall(a: number[], hit: number[], level: number) {
   return b;
 }
 let ac: AudioContext | undefined;
-export function sound(kind = "click") {
+export function sound(kind = "click", variant = 1) {
   try {
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return;
@@ -146,40 +146,43 @@ export function sound(kind = "click") {
     const c = ac;
     if (c.state === "suspended") void c.resume().catch(() => {});
     const win = kind === "win";
-    const notes = win
-      ? [523, 659, 784, 1047, 784, 1047, 1318]
-      : kind === "match"
-        ? [660, 880, 1100]
-        : kind === "power"
-          ? [262, 392, 523, 784, 1047]
-          : [550];
+    const power = kind === "power";
+    const palettes = [
+      [523,659,784,1047,1318], [587,740,880,1175,1480], [494,622,740,988,1244],
+      [440,554,659,880,1109], [659,784,988,1318,1568], [392,494,587,784,988],
+      [466,587,698,932,1175], [554,698,831,1109,1397], [622,784,932,1244,1568],
+      [523,698,880,1047,1397], [392,523,659,784,1047], [349,466,587,698,932],
+      [698,880,1047,1397,1760]
+    ];
+    const paletteIndex = Math.max(0, variant >= 101 ? variant - 91 : Math.floor((Math.max(1, variant) - 1) / 10));
+    const palette = palettes[paletteIndex % palettes.length];
+    const notes = win ? [palette[0],palette[1],palette[2],palette[3],palette[2],palette[3],palette[4]]
+      : power ? [262 + (variant % 7) * 24,392 + (variant % 5) * 31,523 + (variant % 9) * 22,784 + (variant % 6) * 28,1047 + (variant % 8) * 25]
+      : kind === "match" ? [660,880,1100] : [550];
     notes.forEach((hz, i) => {
       const o = c.createOscillator(), g = c.createGain();
-      const t = c.currentTime + i * (win ? 0.14 : 0.065);
-      o.frequency.value = hz;
-      o.type = "sine";
-      o.connect(g);
-      g.connect(c.destination);
-      g.gain.setValueAtTime(0.09, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-      o.start(t);
-      o.stop(t + 0.3);
+      const t = c.currentTime + i * (win ? 0.17 : power ? 0.085 : 0.065);
+      o.frequency.setValueAtTime(hz, t);
+      o.type = win ? (variant >= 101 ? "triangle" : "sine") : power ? "triangle" : "sine";
+      o.connect(g); g.connect(c.destination);
+      const volume = win ? (variant >= 101 ? 0.13 : 0.105) : power ? 0.085 : 0.09;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(volume, t + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (win ? 0.42 : 0.28));
+      o.start(t); o.stop(t + (win ? 0.44 : 0.3));
     });
     if (win) {
-      const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+      const b = c.createBuffer(1, c.sampleRate * 1.35, c.sampleRate);
       const data = b.getChannelData(0);
-      for (let j = 0; j < 320; j++) {
+      const bursts = variant >= 101 ? 620 : 260 + (variant % 5) * 35;
+      for (let j = 0; j < bursts; j++) {
         const p = Math.floor(Math.random() * data.length);
-        for (let k = 0; k < 3400 && p + k < data.length; k++)
-          data[p + k] += (Math.random() - 0.5) * 0.08 * Math.exp(-k / 700) * (1 - p / data.length);
+        for (let k = 0; k < 2200 && p + k < data.length; k++)
+          data[p + k] += (Math.random() - 0.5) * (variant >= 101 ? 0.12 : 0.075) * Math.exp(-k / 560) * (1 - p / data.length);
       }
-      const s = c.createBufferSource();
-      s.buffer = b;
-      s.connect(c.destination);
-      s.start();
+      const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start();
     }
   } catch (error) {
-    // Sound is optional; an audio failure must never interrupt game input.
     console.warn("Kingdom sound disabled for this session", error);
   }
 }
