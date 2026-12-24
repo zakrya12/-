@@ -177,17 +177,29 @@ export default function App() {
     const ids = announcements.map(item => item.id);
     if (knownAnnouncementIds.current === null) {
       knownAnnouncementIds.current = ids;
+      const launchUpdate = announcements.find(item => item.id === "2026-12-24-four-new-gameplay-systems");
+      if (launchUpdate && !readAnnouncementIds.includes(launchUpdate.id)) {
+        notify(launchUpdate.title + " — " + launchUpdate.message);
+        window.setTimeout(() => notify(""), 8000);
+        if (notificationPrefs.enabled && notificationPrefs.sound) playNotificationTone();
+        try {
+          if (notificationPrefs.enabled && "Notification" in window && Notification.permission === "granted") {
+            const notice = new Notification(launchUpdate.title, { body: launchUpdate.message, icon: "/logo.webp", tag: launchUpdate.id });
+            notice.onclick = () => { window.focus(); openAnnouncement(launchUpdate); notice.close(); };
+          }
+        } catch {}
+      }
       return;
     }
     const fresh = announcements.filter(item => !knownAnnouncementIds.current!.includes(item.id));
     knownAnnouncementIds.current = ids;
-    if (!fresh.length || !notificationPrefs.enabled) return;
+    if (!fresh.length) return;
     const latest = fresh[0];
     notify(latest.title + " — " + latest.message);
     window.setTimeout(() => notify(""), 6500);
-    if (notificationPrefs.sound) playNotificationTone();
+    if (notificationPrefs.enabled && notificationPrefs.sound) playNotificationTone();
     try {
-      if ("Notification" in window && Notification.permission === "granted") {
+      if (notificationPrefs.enabled && "Notification" in window && Notification.permission === "granted") {
         const notice = new Notification(latest.title, { body: latest.message, icon: "/logo.webp", tag: latest.id });
         notice.onclick = () => {
           window.focus();
@@ -196,7 +208,7 @@ export default function App() {
         };
       }
     } catch {}
-  }, [announcements, notificationPrefs.enabled, notificationPrefs.sound]);
+  }, [announcements, notificationPrefs.enabled, notificationPrefs.sound, readAnnouncementIds]);
   function playNotificationTone() {
     try { const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext; if (!AudioContextClass) return; const ctx = new AudioContextClass(); const now = ctx.currentTime; [740, 990].forEach((frequency, index) => { const oscillator=ctx.createOscillator(); const gain=ctx.createGain(); oscillator.type="sine"; oscillator.frequency.value=frequency; gain.gain.setValueAtTime(0.0001,now+index*0.13); gain.gain.exponentialRampToValueAtTime(0.12,now+index*0.13+0.025); gain.gain.exponentialRampToValueAtTime(0.0001,now+index*0.13+0.19); oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(now+index*0.13); oscillator.stop(now+index*0.13+0.2); }); window.setTimeout(()=>void ctx.close(),700); } catch {}
   }
