@@ -659,7 +659,7 @@ export default function App() {
             المستوى {p.level} • {p.won.length} انتصار مختلف
           </p>
         )}
-        <ProfileStudio player={p} playerId={kingdomPlayerId()} onChange={change} toast={toast} />
+        <ProfileStudio player={p} playerId={kingdomPlayerId()} onChange={(patch) => { change(patch); if (patch.name !== undefined) rename(patch.name); if (patch.face !== undefined) photo(patch.face); }} toast={toast} />
       </>
     ),
     maps: (
@@ -1174,7 +1174,7 @@ export default function App() {
           <div className="intro-bottom-glow" />
         </section>
       )}
-      {!!page && (
+      {!!page && page !== "profile" && (
         <div
           className="veil"
           onClick={(e) => {
@@ -1196,6 +1196,19 @@ export default function App() {
           </section>
         </div>
       )}
+      <div
+        className="veil"
+        style={{ display: page === "profile" ? "flex" : "none" }}
+        onClick={(e) => { if (e.target === e.currentTarget) back(); }}
+      >
+        <section role="dialog" aria-label={titles.profile} className="panel pop profile">
+          <div className="heading">
+            <button className="orb" aria-label="رجوع" onClick={back}><X /></button>
+            <h2>{titles.profile}</h2>
+          </div>
+          <div className="inside">{content.profile}</div>
+        </section>
+      </div>
       {msg && (
         <div key={msg} className="toast pop">
           {msg}
