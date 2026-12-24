@@ -23,12 +23,17 @@ import {
   type Player,
 } from "./game";
 export function Icon({ id }: { id: number }) {
+  // Reuse the 32 existing product-art files already hosted in /public.
+  // A coprime stride spreads products across the available artwork rather than
+  // repeating the same icon for every item in a category.
   if (id >= 2000 && id < 2016) {
-    return <svg className="icon shop-svg-icon category-icon" viewBox="0 0 100 100" aria-hidden="true"><use href={`/shop-art.svg#category-${id - 2000}`} /></svg>;
+    const art = ((id - 2000) * 2) % 32;
+    return <img draggable={false} loading="lazy" decoding="async" className="icon shop-product-photo category-icon" src={`/${art}.webp`} alt="" />;
   }
   if (id >= 1000 && id < 1240) {
-    const tier = Math.floor((id - 1000) / 15), item = (id - 1000) % 15;
-    return <svg className={`icon shop-svg-icon product-icon product-tier-${tier}`} viewBox="0 0 100 100" aria-hidden="true"><use href={`/shop-art.svg#power-${tier}-${item}`} /></svg>;
+    const product = id - 1000;
+    const art = (product * 7) % 32;
+    return <img draggable={false} loading="lazy" decoding="async" className="icon shop-product-photo product-icon" src={`/${art}.webp`} alt="" />;
   }
   return <img draggable={false} className="icon" src={`/${id}.webp`} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />;
 }
