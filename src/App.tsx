@@ -15,7 +15,6 @@ import {
   Music,
   Pause,
   Star,
-  Copy,
   ChevronLeft,
   Trophy,
   Award,
@@ -127,7 +126,7 @@ export default function App() {
     [ownedThemes, setOwnedThemes] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_owned_themes") || "[0]"); } catch { return [0]; } }),
     [purchasedLevels, setPurchasedLevels] = useState<number[]>(() => { try { const a=JSON.parse(localStorage.getItem("kingdom_purchased_levels")||"[]"); return Array.isArray(a)?a.filter((n:number)=>Number.isInteger(n)&&n>=1&&n<=103):[]; } catch { return []; } }),
     [selectedLevelPurchase, setSelectedLevelPurchase] = useState(0),
-    [purchaseCelebration, setPurchaseCelebration] = useState(0),
+    [, setPurchaseCelebration] = useState(0),
     [shopQuantity, setShopQuantity] = useState(1),
     [weeklyData, setWeeklyData] = useState(() => { const now=new Date(); const monday=new Date(now); monday.setHours(0,0,0,0); monday.setDate(now.getDate()-((now.getDay()+6)%7)); const week=monday.toISOString().slice(0,10); try { const saved=JSON.parse(localStorage.getItem("kingdom_weekly")||"null"); return saved?.week===week?saved:{week,startWins:p.won.length,claimed:false}; } catch { return {week,startWins:p.won.length,claimed:false}; } });
   const [customLook, setCustomLook] = useState<{image:string;expiresAt:number} | null>(() => {
@@ -508,7 +507,7 @@ export default function App() {
               <b>{powers.length.toLocaleString("ar-SA")} منتجًا متاحًا</b>
             </div>
             <div className={`shop-category-strip shop-category-theme-${pack}`} role="tablist" aria-label="أقسام متجر المساعدات">
-              {modes.map(([n, description, icon], i) => (
+              {modes.map(([n, , icon], i) => (
                 <button type="button" role="tab" aria-selected={pack === i} key={n}
                   className={pack === i ? "shop-category active" : "shop-category"}
                   onClick={() => { choosePack(i); confirm(-1); }}>
@@ -978,7 +977,7 @@ export default function App() {
         <p>أكمل ثلاثة مستويات لم تفز بها من قبل خلال هذا الأسبوع لتحصل على ٢٥ عملة.</p>
         <div className="weekly-progress"><span style={{width:Math.min(100,Math.max(0,(p.won.length-weeklyData.startWins)/3*100))+"%"}} /></div>
         <div className="row"><b>التقدم</b><strong>{Math.min(3,Math.max(0,p.won.length-weeklyData.startWins))} / 3</strong></div>
-        <button className="action green" disabled={p.won.length-weeklyData.startWins<3||weeklyData.claimed} onClick={()=>{change({coins:p.coins+25});setWeeklyData(v=>({...v,claimed:true}));toast("استلمت مكافأة تحدي الأسبوع: ٢٥ عملة");}}>{weeklyData.claimed?"تم استلام المكافأة":p.won.length-weeklyData.startWins>=3?"استلام ٢٥ عملة":"أكمل التحدي أولًا"}</button>
+        <button className="action green" disabled={p.won.length-weeklyData.startWins<3||weeklyData.claimed} onClick={()=>{change({coins:p.coins+25});setWeeklyData((v: typeof weeklyData)=>({...v,claimed:true}));toast("استلمت مكافأة تحدي الأسبوع: ٢٥ عملة");}}>{weeklyData.claimed?"تم استلام المكافأة":p.won.length-weeklyData.startWins>=3?"استلام ٢٥ عملة":"أكمل التحدي أولًا"}</button>
         <p className="notice">يبدأ تحدٍ جديد كل يوم اثنين. التقدم محفوظ على هذا الجهاز.</p>
       </>
     ),
