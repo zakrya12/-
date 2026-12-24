@@ -111,7 +111,7 @@ export default function Round({
   useEffect(() => {
     if (!time && !busy && !result) {
       if (hasFeature("extraLives") && !extraLifeUsed) { setExtraLifeUsed(true); setTime(30); fx("فرصة نجاة إضافية +٣٠ ثانية"); }
-      else end("loss");
+      else { update((a) => ({ ...a, winStreak: 0 })); end("loss"); }
     }
   }, [time, busy, result, extraLifeUsed]);
   useEffect(() => {
@@ -165,6 +165,7 @@ export default function Round({
       level: premiumLevel ? a.level : Math.max(a.level, Math.min(103, level + 1)),
       coins: a.coins + (skip ? 0 : reward),
       won: skip || a.won.includes(level) ? a.won : [...a.won, level],
+      winStreak: skip ? 0 : (a.winStreak || 0) + 1,
       day: { ...a.day, wins: a.day.wins + (skip ? 0 : 1) },
     }));
     end(skip ? "skip" : "win");
