@@ -470,13 +470,20 @@ export default function Round({
               onClick={() =>
                 paused
                   ? pause(false)
-                  : go(result === "loss" || level === 100 ? level : level + 1)
+                  : result === "win" && level >= 103
+                    ? exit()
+                    : go(result === "loss" || level === 100 ? level : level + 1)
               }
             >
               {paused ? (
                 <>
                   <Play />
                   متابعة
+                </>
+              ) : result === "win" && level >= 103 ? (
+                <>
+                  <House />
+                  العودة إلى المملكة
                 </>
               ) : result === "loss" || level === 100 ? (
                 "العب مجددًا"
