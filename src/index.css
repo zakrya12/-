@@ -1805,3 +1805,16 @@ select {
 @keyframes vip-gem-arrive{0%{transform:scale(.1) rotate(-70deg);opacity:0}65%{transform:scale(1.15) rotate(10deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 @media(max-width:620px){.level-vault-grid{grid-template-columns:repeat(4,minmax(0,1fr));max-height:40dvh}.level-vault-card{min-height:86px}.level-vault-detail{grid-template-columns:62px 1fr}.level-vault-detail-art{font-size:31px}}
 @media(prefers-reduced-motion:reduce){.vip-entry-cinema,.vip-entry-cinema *,.level-vault-card,.level-vault-art{animation:none!important}}
+
+.purchased-map-crown{position:absolute;inset:auto 50% -8px auto;transform:translateX(50%);font-size:18px;filter:drop-shadow(0 0 7px #ffe08a)}
+.vip-purchase-celebration{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:26px;text-align:center;background:radial-gradient(circle at 50% 42%,#a855f788,#2a1054 42%,#080315 100%);animation:vip-entry-reveal .75s ease-out both}
+.vip-purchase-celebration:before,.vip-purchase-celebration:after{content:"";position:absolute;width:min(90vw,500px);aspect-ratio:1;border:1px solid #ffe7a988;border-radius:50%;box-shadow:0 0 40px #c084fc99,inset 0 0 35px #c084fc66;animation:vault-orbit 15s linear infinite}
+.vip-purchase-celebration:after{width:min(110vw,620px);border-style:dashed;animation-direction:reverse}
+.vip-purchase-celebration>*{position:relative;z-index:2}
+.vip-purchase-sparkles{color:#ffe9a5;letter-spacing:.35em;font-size:20px;animation:vault-float 2s infinite}
+.vip-purchase-emblem{display:grid;place-items:center;width:clamp(112px,25vw,180px);aspect-ratio:1;border:2px solid #fff4ad;border-radius:35%;background:radial-gradient(circle,#fff9,#fbbf2466 42%,#27104b 80%);font-size:clamp(64px,15vw,105px);box-shadow:0 0 35px #ffe58a,0 0 105px #d8a4ff;animation:vip-gem-arrive 1s cubic-bezier(.16,.85,.2,1) both,vault-float 2.3s ease-in-out 1s infinite}
+.vip-purchase-celebration>small{color:#ffe6a0;font-weight:900;letter-spacing:.15em}
+.vip-purchase-celebration h2{margin:0;color:#fff0b1;font-size:clamp(30px,8vw,48px);text-shadow:0 0 24px #fbbf24}
+.vip-purchase-celebration p{max-width:360px;color:#f1e6ff;line-height:1.8}
+.vip-purchase-celebration .action{min-width:min(86vw,320px);margin:2px}
+.vip-purchase-celebration .plain{color:#eee1ff}
