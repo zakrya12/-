@@ -137,53 +137,68 @@ export function fall(a: number[], hit: number[], level: number) {
   }
   return b;
 }
+// Distinct MP3 sound assets for each of the 15 power families.
+// CC0 files hosted by SFXMint; power effects no longer use synthesized beeps.
+const powerSoundUrls = [
+  "https://sfxmint.com/dl/magic-scifi-rocket-15.mp3",
+  "https://sfxmint.com/dl/impact-explosion-45.mp3",
+  "https://sfxmint.com/dl/ui-power-on-06.mp3",
+  "https://sfxmint.com/dl/magic-scifi-laser-06.mp3",
+  "https://sfxmint.com/dl/fire-electric-zap-36.mp3",
+  "https://sfxmint.com/dl/magic-scifi-teleport-03.mp3",
+  "https://sfxmint.com/dl/energy-burst-01.mp3",
+  "https://sfxmint.com/dl/laser-beam-01.mp3",
+  "https://sfxmint.com/dl/magic-scifi-hologram-08.mp3",
+  "https://sfxmint.com/dl/magic-scifi-portal-32.mp3",
+  "https://sfxmint.com/dl/magic-scifi-heal-01.mp3",
+  "https://sfxmint.com/dl/magic-scifi-rocket-14.mp3",
+  "https://sfxmint.com/dl/impact-explosion-02.mp3",
+  "https://sfxmint.com/dl/magic-scifi-alien-36.mp3",
+  "https://sfxmint.com/dl/magic-scifi-shield-36.mp3",
+] as const;
+const powerAudio = new Map<number, HTMLAudioElement>();
+function playPowerSound(variant: number) {
+  const id = (Math.max(1, variant) - 1) % 15;
+  let audio = powerAudio.get(id);
+  if (!audio) {
+    audio = new Audio(powerSoundUrls[id]);
+    audio.preload = "auto";
+    audio.volume = 0.32;
+    powerAudio.set(id, audio);
+  }
+  const tier = Math.floor((Math.max(1, variant) - 1) / 15);
+  audio.pause();
+  audio.currentTime = 0;
+  audio.volume = 0.32;
+  audio.playbackRate = 1 + (tier % 4) * 0.03;
+  void audio.play().catch((error) => console.warn("Power MP3 could not play", error));
+}
 let ac: AudioContext | undefined;
 export function sound(kind = "click", variant = 1) {
   try {
+    if (kind === "power") {
+      playPowerSound(variant);
+      return;
+    }
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return;
     if (!ac) ac = new AudioContextClass();
     const c = ac;
     if (c.state === "suspended") void c.resume().catch(() => {});
     const win = kind === "win";
-    const power = kind === "power";
-    const palettes = [
-      [523,659,784,1047,1318], [587,740,880,1175,1480], [494,622,740,988,1244],
-      [440,554,659,880,1109], [659,784,988,1318,1568], [392,494,587,784,988],
-      [466,587,698,932,1175], [554,698,831,1109,1397], [622,784,932,1244,1568],
-      [523,698,880,1047,1397], [392,523,659,784,1047], [349,466,587,698,932],
-      [698,880,1047,1397,1760]
-    ];
-    const paletteIndex = Math.max(0, variant >= 101 ? variant - 91 : Math.floor((Math.max(1, variant) - 1) / 10));
-    const palette = palettes[paletteIndex % palettes.length];
-    const pitchShift = win ? (Math.max(1, variant) % 12) * 17 : 0;
-    const order = variant % 3 === 0 ? [0,2,1,3,2,4,3] : variant % 3 === 1 ? [0,1,3,2,4,3,4] : [1,0,2,4,3,2,4];
-    const notes = win ? order.map(i => palette[i] + pitchShift)
-      : power ? [262 + (variant % 7) * 24,392 + (variant % 5) * 31,523 + (variant % 9) * 22,784 + (variant % 6) * 28,1047 + (variant % 8) * 25]
-      : kind === "match" ? [660,880,1100] : [550];
+    const notes = win ? [523,659,784,1047,1318,1568] : kind === "match" ? [660,880,1100] : [550];
     notes.forEach((hz, i) => {
       const o = c.createOscillator(), g = c.createGain();
-      const t = c.currentTime + i * (win ? 0.14 + (variant % 4) * 0.012 : power ? 0.085 : 0.065);
+      const t = c.currentTime + i * (win ? 0.13 : 0.065);
       o.frequency.setValueAtTime(hz, t);
-      o.type = win ? (variant >= 101 ? "triangle" : "sine") : power ? "triangle" : "sine";
+      o.type = win ? "triangle" : "sine";
       o.connect(g); g.connect(c.destination);
-      const volume = win ? (variant >= 101 ? 0.13 : 0.105) : power ? 0.085 : 0.09;
+      const volume = win ? 0.075 : 0.045;
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(volume, t + 0.025);
-      g.gain.exponentialRampToValueAtTime(0.001, t + (win ? 0.42 : 0.28));
-      o.start(t); o.stop(t + (win ? 0.44 : 0.3));
+      g.gain.exponentialRampToValueAtTime(0.001, t + (win ? 0.38 : 0.18));
+      o.start(t); o.stop(t + (win ? 0.4 : 0.2));
     });
-    if (win) {
-      const b = c.createBuffer(1, c.sampleRate * 1.35, c.sampleRate);
-      const data = b.getChannelData(0);
-      const bursts = variant >= 101 ? 620 : 260 + (variant % 5) * 35;
-      for (let j = 0; j < bursts; j++) {
-        const p = Math.floor(Math.random() * data.length);
-        for (let k = 0; k < 2200 && p + k < data.length; k++)
-          data[p + k] += (Math.random() - 0.5) * (variant >= 101 ? 0.12 : 0.075) * Math.exp(-k / 560) * (1 - p / data.length);
-      }
-      const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start();
-    }
   } catch (error) {
     console.warn("Kingdom sound disabled for this session", error);
   }
