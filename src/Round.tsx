@@ -23,6 +23,9 @@ import {
 } from "./game";
 const powerArt = ["🚀","💣","⏱️","⏭️","⚡","⏳","💎","♦️","🌟","🟣","❤️","🚀","🌋","👑","✨"];
 const tierArt = ["","❄️","⭐","🧲","👑","🔥","🧪","🌪️","🪽","☀️","🌑","⚡","🔷","🥷","🌩️","🐉"];
+const worldCrests = ["💚","💎","💗","❤️","🌟","👑","🔮","🌙","✨","🏰","🌌","🐉","👑"];
+const worldNames = ["وادي الزمرد","نهر الماس","غابة القلوب","قمم الياقوت","قصر النجوم","جزيرة الذهب","كهف البلور","بحيرة القمر","حديقة السحر","عرش المملكة","بوابة المجرّات","عرين التنين","تاج الخلود"];
+const worldMoods = ["emerald","diamond","heart","ruby","star","gold","crystal","moon","magic","royal","galaxy","dragon","crown"];
 export function Icon({ id }: { id: number }) {
   if (id >= 2000 && id < 2016) {
     const tier = id - 2000;
@@ -80,8 +83,8 @@ export default function Round({
     reward = (2 + Math.floor(level / 30)) * (hasFeature("doubleCoins")?2:1) + (hasFeature("bonusCoins")?5:0) + (hasFeature("coinMagnet")?2:0),
     active = !paused && !covered && !result;
   const focus = (level - 1) % (level < 6 ? 5 : 6);
-  const play = (s: string) => {
-    if (p.sound) sound(s);
+  const play = (s: string, variant = level) => {
+    if (p.sound) sound(s, variant);
   };
   useEffect(() => {
     if (!active) return;
@@ -120,18 +123,19 @@ export default function Round({
         window.speechSynthesis.speak(utterance);
       }
     } else setVoiceLine("");
-    play("win");
+    play("win", level);
     if (!p.effects && !hasFeature("victoryEffects")) return;
     // One bounded celebration burst prevents overlapping full-screen confetti canvases.
     confetti.reset();
     const t = window.setTimeout(() => {
+      const legendary = level >= 101;
       confetti({
-        particleCount: 72,
-        startVelocity: 24,
-        spread: 300,
-        scalar: 0.82,
-        ticks: 72,
-        gravity: 1.25,
+        particleCount: legendary ? 190 : 105 + (level % 5) * 12,
+        startVelocity: legendary ? 42 : 27 + (level % 4) * 3,
+        spread: legendary ? 360 : 245 + (level % 3) * 35,
+        scalar: legendary ? 1.12 : 0.78 + (level % 3) * 0.12,
+        ticks: legendary ? 150 : 88 + (level % 4) * 12,
+        gravity: legendary ? 0.82 : 1.05,
         origin: { x: 0.5, y: 0.48 },
         disableForReducedMotion: true,
       });
@@ -229,7 +233,7 @@ export default function Round({
         i === item ? Math.max(0, v - 1) : v
       ),
     }));
-    play("power");
+    play("power", item + 1);
     setPower(id);
     setPowerTier(tier);
     const pos = selected < 0 ? 24 : selected;
@@ -390,7 +394,7 @@ export default function Round({
                   aria-label={label}
                   onClick={() => {
                     use(i);
-                    setTimeout(() => setPower(-1), 1050);
+                    setTimeout(() => setPower(-1), 1900);
                   }}
                 >
                   <Icon id={img} />
@@ -417,8 +421,18 @@ export default function Round({
       )}
       {(paused || result) && (
         <div className="veil">
-          {result === "win" &&
-            p.effects &&
+          {result === "win" && (p.effects || hasFeature("victoryEffects")) && (
+            <div className={`victory-cinema victory-${worldMoods[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]} ${level >= 101 ? "victory-legendary" : ""}`} aria-hidden="true">
+              <div className="victory-light" />
+              <div className="victory-rune">{worldCrests[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]}</div>
+              <div className="victory-orbit victory-orbit-one" />
+              <div className="victory-orbit victory-orbit-two" />
+              <div className="victory-particles">{range(level >= 101 ? 34 : 22).map(i => <i key={i} style={{ "--particle-i": i, "--particle-delay": `${(i % 9) * -0.23}s` } as React.CSSProperties}>{["✦","◆","✧","●","✺"][i % 5]}</i>)}</div>
+              <strong>{level >= 101 ? worldNames[level - 1] : worldNames[Math.floor((level - 1) / 10)]}</strong>
+              <small>{level === 103 ? "تُوّجت أسطورة المملكة!" : level === 102 ? "قوة التنين أصبحت لك!" : level === 101 ? "فتحت بوابة المجرّات!" : ["انتصار الزمرد","كنز الماس","نبض القلوب","وهج الياقوت","مجد النجوم","ذهب الأبطال","سحر البلور","سر القمر","لمسة السحر","نصر العرش"][Math.floor((level - 1) / 10)]}</small>
+            </div>
+          )}
+          {result === "win" && p.effects &&
             range(22).map((i) => (
               <i
                 key={i}
@@ -429,8 +443,8 @@ export default function Round({
                 }}
               />
             ))}
-          <section className="panel pop compact">
-            <Icon id={paused ? 15 : result === "loss" ? 7 : 14} />
+          <section className={`panel pop compact ${result === "win" ? "victory-panel" : ""}`}>
+            {result === "win" ? <span className="victory-panel-crest">{worldCrests[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]}</span> : <Icon id={paused ? 15 : result === "loss" ? 7 : 14} />
             <h2>
               {paused
                 ? "استراحة"
@@ -442,6 +456,7 @@ export default function Round({
                       ? "أنت بطل المملكة!"
                       : "فوز رائع!"}
             </h2>
+            {result === "win" && <p className="victory-level-tag">✦ المستوى {level.toLocaleString("ar-SA")} • {worldNames[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]} ✦</p>}
             {voiceLine && result === "win" && <p className="coach-line">{voiceLine}</p>}
             <p>
               المستوى {level} • {score} نقطة
