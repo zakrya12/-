@@ -10,7 +10,6 @@ import {
 import confetti from "canvas-confetti";
 import {
   modes,
-  bonusIds,
   fresh,
   fall,
   lines,
