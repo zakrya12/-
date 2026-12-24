@@ -311,7 +311,7 @@ export default function Round({
   return (
     <main className={`round screen ${premiumLevel ? "vip-level-game" : ""}`}>
       {cinemaIntro && <div className="vip-entry-cinema" role="status" aria-label="مشهد دخول المستوى المميز"><div className="vip-entry-sky"/><div className="vip-entry-rays"/><div className="vip-entry-ring vip-entry-ring-one"/><div className="vip-entry-ring vip-entry-ring-two"/><div className="vip-entry-gem">{level>=101?["🌌","🐉","👑"][level-101]:"💎"}</div><div className="vip-entry-title"><small>تجربة النخبة • بوابة المستوى</small><strong>المستوى {level.toLocaleString("ar-SA")}</strong><span>تم فتح بوابتك الخاصة</span></div><div className="vip-entry-stars">✦　✧　✦　✧　✦</div></div>}
-      <section className={`game pop world-theme-${Math.floor((level - 1) / 10)} level-variant-${level % 10} ${level >= 101 ? `special-level-${level}` : ""} ${p.photoTheme && p.photoThemeLevel === level && hasFeature("photoTheme") ? "photo-themed-level" : ""}`} style={{ "--level-hue": `${(level * 37) % 360}deg`, ...(p.photoTheme && p.photoThemeLevel === level && hasFeature("photoTheme") ? { backgroundImage: `linear-gradient(180deg,#09051dcc 0%,#09051d88 26%,#09051d66 65%,#09051dcc 100%),url("${p.photoTheme}")`, backgroundSize: "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat" } : {}) } as React.CSSProperties}>
+      <section className={`game pop world-theme-${Math.floor((level - 1) / 10)} level-variant-${level % 10} ${level >= 101 ? `special-level-${level}` : ""} ${p.photoTheme && p.photoThemeLevel === level && (hasFeature("photoTheme") || hasFeature("customTheme")) ? "photo-themed-level" : ""}`} style={{ "--level-hue": `${(level * 37) % 360}deg`, ...(p.photoTheme && p.photoThemeLevel === level && (hasFeature("photoTheme") || hasFeature("customTheme")) ? { backgroundImage: `linear-gradient(180deg,#09051dcc 0%,#09051d88 26%,#09051d66 65%,#09051dcc 100%),url("${p.photoTheme}")`, backgroundSize: "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat" } : {}) } as React.CSSProperties}>
         {level >= 101 && <div className="special-level-aura" aria-hidden="true"><span>{level === 101 ? "🌌" : level === 102 ? "🐉" : "👑"}</span><b>{level === 101 ? "بوابة المجرّات" : level === 102 ? "عرين التنين" : "تاج الخلود"}</b></div>}
         <div className="flex items-center justify-between gap-2">
           <button
@@ -340,7 +340,7 @@ export default function Round({
         <div
           className={`board shape${level % 4} level-skin-${(level - 1) % 15}`}
           dir="ltr"
-          style={{ borderColor: `hsl(${level * 31},90%,74%)`, ...(p.photoTheme && p.photoThemeLevel === level && hasFeature("photoTheme") ? { backgroundImage: `linear-gradient(145deg,#08051d99,#08051d66),url("${p.photoTheme}")`, backgroundSize: "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat" } : {}) }}
+          style={{ borderColor: `hsl(${level * 31},90%,74%)`, ...(p.photoTheme && p.photoThemeLevel === level && (hasFeature("photoTheme") || hasFeature("customTheme")) ? { backgroundImage: `linear-gradient(145deg,#08051d99,#08051d66),url("${p.photoTheme}")`, backgroundSize: "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat" } : {}) }}
         >
           {board.map((v, i) => (
             <button
