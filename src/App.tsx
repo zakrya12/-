@@ -36,6 +36,7 @@ import {
   themes,
 } from "./game";
 import Round, { Icon } from "./Round";
+import ProfileStudio from "./ProfileStudio";
 const KINGDOM_API_URL = "https://qcaruxtvelvbbtcfxduo.supabase.co/functions/v1/kingdom-api";
 const KINGDOM_PUBLIC_KEY = "sb_publishable_sAf50i-nUMVjrvpTm19srg_a4C8H7ca";
 const featureCatalog: [string,string][] = [
@@ -287,6 +288,7 @@ export default function App() {
       next(n);
       return;
     }
+    update((a) => ({ ...a, gamesPlayed: (a.gamesPlayed || 0) + 1 }));
     menu("");
     levelTo(n);
     restart((k) => k + 1);
@@ -657,6 +659,7 @@ export default function App() {
             المستوى {p.level} • {p.won.length} انتصار مختلف
           </p>
         )}
+        <ProfileStudio player={p} playerId={kingdomPlayerId()} onChange={change} toast={toast} />
       </>
     ),
     maps: (
