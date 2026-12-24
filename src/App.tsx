@@ -327,8 +327,9 @@ export default function App() {
     const objectUrl = URL.createObjectURL(file);
     img.onload = () => {
       try {
-        // Preserve the complete photo and its aspect ratio instead of cropping it to a square.
-        const maxEdge = 1920;
+        // Keep a clear landscape/portrait composition while compressing enough for
+        // reliable persistence in the player's local save (localStorage).
+        const maxEdge = 1280;
         const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
         const canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
@@ -338,11 +339,13 @@ export default function App() {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const image = canvas.toDataURL("image/webp", 0.9);
+        let image = canvas.toDataURL("image/webp", 0.78);
+        if (image.length > 2_400_000) image = canvas.toDataURL("image/jpeg", 0.68);
+        if (image.length > 2_800_000) throw new Error("الصورة كبيرة جدًا بعد الضغط");
         change({ photoTheme: image });
-        toast("تم حفظ الخلفية بجودتها وأبعادها الأصلية");
+        toast("تم حفظ الخلفية المضغوطة؛ ستظهر داخل ساحة اللعب وخلف الأحجار");
       } catch {
-        toast("تعذر حفظ الصورة. جرّب صورة أصغر حجمًا");
+        toast("تعذر حفظ الصورة. اختر صورة أصغر أو بجودة أقل");
       } finally {
         URL.revokeObjectURL(objectUrl);
       }
