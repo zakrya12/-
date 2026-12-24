@@ -49,6 +49,8 @@ export default function Round({
   shop,
   covered,
   settings,
+  premiumLevel = false,
+  returnLevel = 1,
 }: {
   settings: () => void;
   level: number;
@@ -58,6 +60,8 @@ export default function Round({
   exit: () => void;
   shop: () => void;
   covered: boolean;
+  premiumLevel?: boolean;
+  returnLevel?: number;
 }) {
   const hasFeature=(feature:string)=>p.grants.some(g=>g.features.includes(feature)&&g.expiresAt>Date.now()&&(g.level===0||g.level===level));
   const [board, setBoard] = useState(() => fresh(level)),
@@ -75,13 +79,21 @@ export default function Round({
     [hint, setHint] = useState<number[]>([]),
     [epoch, bump] = useState(0),
     [voiceLine, setVoiceLine] = useState(""),
-    [extraLifeUsed, setExtraLifeUsed] = useState(false);
+    [extraLifeUsed, setExtraLifeUsed] = useState(false),
+    [cinemaIntro, setCinemaIntro] = useState(premiumLevel);
   const drag = useRef([0, 0]);
+  useEffect(() => {
+    if (!premiumLevel) { setCinemaIntro(false); return; }
+    setCinemaIntro(true);
+    if (p.sound) sound("win", level + 113);
+    const timer = window.setTimeout(() => setCinemaIntro(false), 3200);
+    return () => window.clearTimeout(timer);
+  }, [level, premiumLevel]);
   const boostApplied = useRef(false);
   useEffect(() => { if (!boostApplied.current && hasFeature("startingBoosts")) { boostApplied.current = true; update(a => ({ ...a, inventory:a.inventory.map((v,i)=>i<3?v+1:v) })); } }, []);
   const goal = Math.round((level <= 10 ? 600 + level * 30 + level * level * 0.22 : level <= 30 ? (600 + level * 30 + level * level * 0.22) * 1.2 : level <= 60 ? (600 + level * 30 + level * level * 0.22) * 1.5 : level <= 100 ? (600 + level * 30 + level * level * 0.22) * 1.9 : [16000, 21000, 27000][level - 101]) * (hasFeature("hardMode")?1.25:hasFeature("relaxedMode")?0.8:1)),
     reward = (2 + Math.floor(level / 30)) * (hasFeature("doubleCoins")?2:1) + (hasFeature("bonusCoins")?5:0) + (hasFeature("coinMagnet")?2:0),
-    active = !paused && !covered && !result;
+    active = !paused && !covered && !result && !cinemaIntro;
   const focus = (level - 1) % (level < 6 ? 5 : 6);
   const play = (s: string, variant = level) => {
     if (p.sound) sound(s, variant);
@@ -150,7 +162,7 @@ export default function Round({
   function win(skip = false) {
     update((a) => ({
       ...a,
-      level: Math.max(a.level, Math.min(103, level + 1)),
+      level: premiumLevel ? a.level : Math.max(a.level, Math.min(103, level + 1)),
       coins: a.coins + (skip ? 0 : reward),
       won: skip || a.won.includes(level) ? a.won : [...a.won, level],
       day: { ...a.day, wins: a.day.wins + (skip ? 0 : 1) },
@@ -297,7 +309,8 @@ export default function Round({
     void resolve(board, hits, extra, id);
   }
   return (
-    <main className="round screen">
+    <main className={`round screen ${premiumLevel ? "vip-level-game" : ""}`}>
+      {cinemaIntro && <div className="vip-entry-cinema" role="status" aria-label="مشهد دخول المستوى المميز"><div className="vip-entry-sky"/><div className="vip-entry-rays"/><div className="vip-entry-ring vip-entry-ring-one"/><div className="vip-entry-ring vip-entry-ring-two"/><div className="vip-entry-gem">{level>=101?["🌌","🐉","👑"][level-101]:"💎"}</div><div className="vip-entry-title"><small>تجربة النخبة • بوابة المستوى</small><strong>المستوى {level.toLocaleString("ar-SA")}</strong><span>تم فتح بوابتك الخاصة</span></div><div className="vip-entry-stars">✦　✧　✦　✧　✦</div></div>
       <section className={`game pop world-theme-${Math.floor((level - 1) / 10)} level-variant-${level % 10} ${level >= 101 ? `special-level-${level}` : ""}`} style={{ "--level-hue": `${(level * 37) % 360}deg` } as React.CSSProperties}>
         {level >= 101 && <div className="special-level-aura" aria-hidden="true"><span>{level === 101 ? "🌌" : level === 102 ? "🐉" : "👑"}</span><b>{level === 101 ? "بوابة المجرّات" : level === 102 ? "عرين التنين" : "تاج الخلود"}</b></div>}
         <div className="flex items-center justify-between gap-2">
@@ -421,8 +434,8 @@ export default function Round({
       )}
       {(paused || result) && (
         <div className="veil">
-          {result === "win" && (p.effects || hasFeature("victoryEffects")) && (
-            <div className={`victory-cinema victory-${worldMoods[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]} ${level >= 101 ? "victory-legendary" : ""}`} style={{ "--victory-hue": `${(level * 47) % 360}deg` } as React.CSSProperties} aria-hidden="true">
+          {result === "win" && (premiumLevel || p.effects || hasFeature("victoryEffects")) && (
+            <div className={`victory-cinema victory-${worldMoods[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]} ${level >= 101 ? "victory-legendary" : ""} ${premiumLevel ? "vip-victory-scene" : ""}`} style={{ "--victory-hue": `${(level * 47) % 360}deg` } as React.CSSProperties} aria-hidden="true">
               <div className="victory-light" />
               <div className="victory-rune">{worldCrests[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]}</div>
               <div className="victory-orbit victory-orbit-one" />
@@ -483,9 +496,11 @@ export default function Round({
               onClick={() =>
                 paused
                   ? pause(false)
-                  : result === "win" && level >= 103
-                    ? exit()
-                    : go(result === "loss" || level === 100 ? level : level + 1)
+                  : result === "win" && premiumLevel
+                    ? go(returnLevel)
+                    : result === "win" && level >= 103
+                      ? exit()
+                      : go(result === "loss" || level === 100 ? level : level + 1)
               }
             >
               {paused ? (
@@ -493,6 +508,8 @@ export default function Round({
                   <Play />
                   متابعة
                 </>
+              ) : result === "win" && premiumLevel ? (
+                <>العودة إلى مسارك الأساسي <ArrowLeft /></>
               ) : result === "win" && level >= 103 ? (
                 <>
                   <House />
