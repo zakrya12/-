@@ -105,7 +105,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
       setSettings(next);toast("تم حفظ مظهر الملف الشخصي في حسابك.");
     } catch(e){toast("تعذر حفظ التغيير: "+friendlyError(e));}
   }
-  async function buy(item:Cosmetic) {
+  async function buy(item:Cosmetic): Promise<void> {
     if(!session)return toast("سجّل الدخول أولًا حتى تُحفظ المشتريات على جميع أجهزتك.");
     if(owned.includes(item.key))return equip(item);
     if(player.coins<item.price)return toast("رصيدك غير كافٍ لشراء "+item.name);
@@ -120,7 +120,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
     } catch(e){toast("لم تكتمل عملية الشراء: "+friendlyError(e));}
     finally{setBusy(false);}
   }
-  async function equip(item:Cosmetic) {
+  async function equip(item:Cosmetic): Promise<void> {
     if(!owned.includes(item.key))return buy(item);
     const patch:Partial<Settings> = item.category==="frame"?{active_frame_key:item.key}:item.category==="background"?{active_background_key:item.key}:item.category==="name_frame"?{active_name_frame_key:item.key}:item.category==="player_id"?{custom_player_id:item.value}:{active_name_color_key:item.key};
     await updateSettings(patch);
@@ -139,11 +139,11 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
     <div className="profile-showcase" style={previewStyle}>
       <div className="profile-showcase-top"><span className="profile-kicker"><Crown size={15}/> بطاقة البطل</span><span className="profile-level-chip">المستوى {playerStats.bestLevel} / 103</span></div>
       <div className="profile-hero-main">
-        <div className={"profile-avatar-wrap "+(selectedFrame?.animated?"is-animated":"")} style={{"--cosmetic-hue":(selectedFrame?.hue||45)+"deg"} as React.CSSProperties}>
+        <div className={"profile-avatar-wrap "+(selectedFrame?.animated?"is-animated":"")} style={{"--cosmetic-hue":(selectedFrame?.hue||45)+"deg"} as React.CSSProperties & {"--cosmetic-hue": string}}>
           <img src={player.face} alt="صورة اللاعب" style={avatarStyle}/><span className="profile-avatar-crown">♛</span>
         </div>
         <div className="profile-hero-info">
-          <div className={"profile-player-name "+(selectedNameFrame?.animated?"name-animated":"")} style={{...nameStyle,...nameFrameStyle,"--cosmetic-hue":(selectedNameFrame?.hue||selectedNameStyle?.hue||45)+"deg"} as React.CSSProperties}>{player.name||"بطل المملكة"}</div>
+          <div className={"profile-player-name "+(selectedNameFrame?.animated?"name-animated":"")} style={{...nameStyle,...nameFrameStyle,"--cosmetic-hue":(selectedNameFrame?.hue||selectedNameStyle?.hue||45)+"deg"} as React.CSSProperties & {"--cosmetic-hue": string}}>{player.name||"بطل المملكة"}</div>
           <div className="profile-id-line">ID: {currentId}</div>
           <div className="profile-title-line">{playerStats.wins>=103?"أسطورة الجواهر":playerStats.wins>=50?"سيد العوالم":playerStats.wins>=10?"بطل المملكة":"مغامر المملكة"}</div>
         </div>
@@ -173,7 +173,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
       <div className="profile-store-head"><div><h3>متجر هوية اللاعب</h3><p>240 قطعة لتصميم ملفك كما تحب</p></div><strong><Gem size={16}/>{player.coins.toLocaleString("ar-SA")}</strong></div>
       <div className="profile-store-categories">{(Object.keys(labels) as Category[]).map(key=><button type="button" key={key} className={category===key?"active":""} onClick={()=>setCategory(key)}>{labels[key]} <small>{catalog.filter(x=>x.category===key).length}</small></button>)}</div>
       <input className="profile-search" placeholder="ابحث عن مظهر أو إطار…" value={search} onChange={e=>setSearch(e.target.value)}/>
-      <div className="profile-cosmetic-grid">{filtered.map(item=>{const isOwned=owned.includes(item.key);const activeKey=item.category==="frame"?settings.active_frame_key===item.key:item.category==="background"?settings.active_background_key===item.key:item.category==="name_frame"?settings.active_name_frame_key===item.key:item.category==="player_id"?settings.custom_player_id===item.value:settings.active_name_color_key===item.key;return <article className={"profile-cosmetic-card "+(item.animated?"animated ":"")+(activeKey?"equipped":"")} key={item.key} style={{"--cosmetic-hue":item.hue+"deg"} as React.CSSProperties}><div className="profile-cosmetic-preview">{item.category==="background"?<span>{item.sample}</span>:item.category==="frame"?<span className="mini-avatar">{item.sample}</span>:item.category==="player_id"?<span className="mini-id">{item.value}</span>:<span className="mini-name">{item.sample}</span>}</div><b>{item.name}</b><small>{item.rarity}{item.animated?" · متحرك":""}</small>{activeKey?<button type="button" disabled>مجهز حاليًا</button>:<button type="button" disabled={busy||!session} onClick={()=>isOwned?void equip(item):void buy(item)}>{isOwned?"تجهيز":"شراء"} {isOwned?"":<span><Gem size={12}/>{item.price.toLocaleString("ar-SA")}</span>}</button>}</article>;})}</div>
+      <div className="profile-cosmetic-grid">{filtered.map(item=>{const isOwned=owned.includes(item.key);const activeKey=item.category==="frame"?settings.active_frame_key===item.key:item.category==="background"?settings.active_background_key===item.key:item.category==="name_frame"?settings.active_name_frame_key===item.key:item.category==="player_id"?settings.custom_player_id===item.value:settings.active_name_color_key===item.key;return <article className={"profile-cosmetic-card "+(item.animated?"animated ":"")+(activeKey?"equipped":"")} key={item.key} style={{"--cosmetic-hue":item.hue+"deg"} as React.CSSProperties & {"--cosmetic-hue": string}}><div className="profile-cosmetic-preview">{item.category==="background"?<span>{item.sample}</span>:item.category==="frame"?<span className="mini-avatar">{item.sample}</span>:item.category==="player_id"?<span className="mini-id">{item.value}</span>:<span className="mini-name">{item.sample}</span>}</div><b>{item.name}</b><small>{item.rarity}{item.animated?" · متحرك":""}</small>{activeKey?<button type="button" disabled>مجهز حاليًا</button>:<button type="button" disabled={busy||!session} onClick={()=>isOwned?void equip(item):void buy(item)}>{isOwned?"تجهيز":"شراء"} {isOwned?"":<span><Gem size={12}/>{item.price.toLocaleString("ar-SA")}</span>}</button>}</article>;})}</div>
       <p className="profile-store-foot">المملوك: {ownedCount} قطعة · سجّل الدخول لتفعيل الشراء والحفظ السحابي.</p>
     </div>}
     {subtab==="achievements"&&<div className="profile-achievements"><h3>أوسمة المملكة وإنجازاتك</h3><p>تُفتح تلقائيًا عند تحقيق عدد الانتصارات المطلوب.</p><div className="profile-achievement-grid">{milestones.map(item=>{const done=playerStats.wins>=item.at;return <div className={"profile-achievement "+(done?"unlocked":"")} key={item.key}><span>{done?"🏆":"🔒"}</span><div><b>{item.title}</b><small>{item.at} انتصار</small></div><strong>{done?"مفتوح":playerStats.wins+"/"+item.at}</strong></div>;})}</div><h3>سجل الإنجازات</h3>{history.length?<div className="profile-history">{history.slice(0,showAllHistory?30:5).map((x,i)=><div key={x.title+i}><Award size={15}/><span>{x.title}</span><time>{new Date(x.achieved_at).toLocaleDateString("ar-SA")}</time></div>)}</div>:<p className="profile-empty">سجّل الدخول وابدأ بتحقيق الانتصارات ليظهر سجل إنجازاتك.</p>}{history.length>5&&<button className="plain" onClick={()=>setShowAllHistory(v=>!v)}>{showAllHistory?"عرض أقل":"عرض السجل كاملًا"}</button>}</div>}
