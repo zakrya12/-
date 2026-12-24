@@ -1197,7 +1197,7 @@ export default function App() {
       )}
       <div
         className="veil"
-        style={{ display: page === "profile" ? "flex" : "none" }}
+        style={{ display: page === "profile" ? "grid" : "none" }}
         onClick={(e) => { if (e.target === e.currentTarget) back(); }}
       >
         <section role="dialog" aria-label={titles.profile} className="panel pop profile">
