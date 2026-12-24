@@ -221,7 +221,7 @@ export default function App() {
     }
     if (enabled && sound) playNotificationTone();
   }
-  function openAnnouncement(item:Announcement) { setReadAnnouncementIds(ids=>ids.includes(item.id)?ids:[...ids,item.id]); if(item.target==="level-shop"){menu("shop");showTab(4);} else if(item.target==="maps" || item.level) menu("maps"); else if(item.target==="shop") menu("shop"); else toast("تم فتح الرسالة وقراءتها"); }
+  function openAnnouncement(item:Announcement) { setReadAnnouncementIds(ids=>ids.includes(item.id)?ids:[...ids,item.id]); if(item.target==="level-shop"){menu("shop");showTab(4);} else if(item.target==="player-profile"){menu("player");} else if(item.target==="maps" || item.level) menu("maps"); else if(item.target==="shop") menu("shop"); else toast("تم فتح الرسالة وقراءتها"); }
   useEffect(() => {
     fetch(KINGDOM_API_URL+"?action=config",{headers:{apikey:KINGDOM_PUBLIC_KEY}}).then(async r=>{if(!r.ok)throw new Error("config");return r.json();}).then(data=>{if(data.settings)setGameSettings(v=>({...v,...data.settings}));}).catch(()=>{});
     kingdomApi({action:"player",player_id:kingdomPlayerId()}).then(data=>{const grants=(data.grants||[]).map((g:any,i:number)=>({codeId:"server-"+g.feature_key+"-"+i,features:[g.feature_key],level:Number(g.level||0),issuedAt:Date.now(),expiresAt:new Date(g.expires_at).getTime()}));if(grants.length)setP(a=>({...a,grants:[...a.grants.filter(x=>x.expiresAt>Date.now()),...grants]}));}).catch(()=>{});
@@ -608,7 +608,7 @@ export default function App() {
             <h3>{item.title}</h3>
             <p>{item.message}</p>
             {(item.level || item.world) && <div className="announcement-tags">{item.level ? <span>المستوى {item.level}</span> : null}{item.world ? <span>{item.world}</span> : null}</div>}
-            {item.whatsappUrl ? <a className="announcement-whatsapp" href={item.whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} aria-label="تواصل مع إدارة اللعبة عبر واتساب"><span aria-hidden="true">☏</span> تواصل عبر واتساب <span aria-hidden="true">↗</span></a> : <div className="announcement-action">{item.target==="shop" ? "افتح المتجر ←" : (item.target==="maps" || item.level) ? "انتقل إلى خريطة المستويات ←" : "عرض التفاصيل"}</div>}
+            {item.whatsappUrl ? <a className="announcement-whatsapp" href={item.whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} aria-label="تواصل مع إدارة اللعبة عبر واتساب"><span aria-hidden="true">☏</span> تواصل عبر واتساب <span aria-hidden="true">↗</span></a> : <div className="announcement-action">{item.target==="player-profile" ? "افتح متجر هوية اللاعب ←" : item.target==="shop" ? "افتح المتجر ←" : (item.target==="maps" || item.level) ? "انتقل إلى خريطة المستويات ←" : "عرض التفاصيل"}</div>}
           </article>
         )) : <div className="notice">لا توجد إشعارات حاليًا. ستظهر هنا الرسائل الجديدة عند نشرها.</div>}
       </div>
