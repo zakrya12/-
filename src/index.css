@@ -2013,3 +2013,56 @@ select {
   .level-vault-detail { padding: 26px 15px 18px; gap: 9px; }
   .level-vault-detail-art { width: 88px; height: 88px; }
 }
+
+
+/* User-uploaded level artwork: visible behind the play field and the gems */
+.game.photo-themed-level {
+  background-color: #100a29!important;
+  background-blend-mode: normal;
+  background-attachment: scroll;
+  background-position: center center!important;
+  background-size: cover!important;
+  border: 2px solid #f8df9b!important;
+  box-shadow: 0 0 0 2px #4d2a79,0 0 32px #b88cff88,inset 0 0 55px #07031999!important;
+}
+.game.photo-themed-level:before {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:linear-gradient(180deg,#08051d88 0%,#09051d44 35%,#09051d55 72%,#08051dcc 100%);
+  z-index:0;
+}
+.game.photo-themed-level>* { position:relative; z-index:1; }
+.game.photo-themed-level .board {
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  background-color:#100b29!important;
+  background-blend-mode:normal;
+  background-size:cover!important;
+  background-position:center!important;
+  border:3px solid #f9e4a7!important;
+  box-shadow:0 0 0 2px #4c2b7a,0 0 28px #c7a0ff99,inset 0 0 38px #08051dcc!important;
+}
+.game.photo-themed-level .board button {
+  background:linear-gradient(145deg,#ffffff35,#120b2f70)!important;
+  border:1px solid #fff8!important;
+  box-shadow:inset 0 1px 2px #ffffff70,0 2px 7px #05020d88!important;
+  backdrop-filter:blur(2px);
+  -webkit-backdrop-filter:blur(2px);
+}
+.game.photo-themed-level .board button.selected,
+.game.photo-themed-level .board button.hint {
+  background:linear-gradient(145deg,#fff4aacc,#f5b83dcc)!important;
+  border:2px solid #fff4b2!important;
+  box-shadow:0 0 0 2px #5b2d98,0 0 20px #ffe58c!important;
+}
+.game.photo-themed-level .board button>div>img {
+  filter:drop-shadow(0 2px 3px #05020dcc) drop-shadow(0 0 5px #fff8)!important;
+}
+@media(max-width:620px) {
+  .game.photo-themed-level { background-position:center center!important; }
+  .game.photo-themed-level .board { background-position:center!important; }
+}
