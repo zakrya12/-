@@ -114,16 +114,16 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
     finally{setBusy(false);}
   }
   async function requestPhoneCode() {
-    const normalized = phone.replace(/[\\s()-]/g, "");
-    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) { setAuthMessage("أدخل رقم الهاتف مع مفتاح الدولة، مثال: +9665XXXXXXXX."); return; }
+    const normalized = phone.replace(/[\s()-]/g, "");
+    if (!/^\+[1-9]\d{7,14}$/.test(normalized)) { setAuthMessage("أدخل رقم الهاتف مع مفتاح الدولة، مثال: +9665XXXXXXXX."); return; }
     setBusy(true); setAuthMessage("");
     try { await sendPhoneCode(normalized); setPhone(normalized); setPhoneCodeSent(true); setAuthMessage("أرسلنا رمز التحقق إذا كان مزوّد الرسائل مفعّلًا. أدخل الرمز الذي وصلك."); }
     catch(e) { setAuthMessage(friendlyError(e)); }
     finally { setBusy(false); }
   }
   async function confirmPhoneCode() {
-    const normalized = phone.replace(/[\\s()-]/g, "");
-    if (!/^\\d{6}$/.test(phoneCode.trim())) { setAuthMessage("أدخل رمز التحقق المكوّن من 6 أرقام."); return; }
+    const normalized = phone.replace(/[\s()-]/g, "");
+    if (!/^\d{6}$/.test(phoneCode.trim())) { setAuthMessage("أدخل رمز التحقق المكوّن من 6 أرقام."); return; }
     setBusy(true); setAuthMessage("");
     try { const next = await verifyPhoneCode(normalized, phoneCode.trim()); setSession(next); await loadCloud(next); setAuthMessage("تم التحقق من رقم الهاتف ومزامنة الملف الشخصي."); }
     catch(e) { setAuthMessage(friendlyError(e)); }
@@ -207,7 +207,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
           <div className="profile-auth-actions"><button type="button" onClick={()=>{setAuthMode(v=>v==="login"?"signup":"login");setAuthMessage("");}}>{authMode==="login"?"إنشاء حساب جديد":"لدي حساب بالفعل"}</button><button type="button" onClick={()=>void doReset()}>نسيت كلمة المرور؟</button></div>
         </> : <>
           <input type="tel" inputMode="tel" autoComplete="tel" placeholder="رقم الهاتف مع مفتاح الدولة، مثال +9665XXXXXXXX" value={phone} onChange={e=>{setPhone(e.target.value);setPhoneCodeSent(false);}}/>
-          {phoneCodeSent&&<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="رمز التحقق المكوّن من 6 أرقام" value={phoneCode} onChange={e=>setPhoneCode(e.target.value.replace(/\\D/g,"").slice(0,6))}/>}
+          {phoneCodeSent&&<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="رمز التحقق المكوّن من 6 أرقام" value={phoneCode} onChange={e=>setPhoneCode(e.target.value.replace(/\D/g,"").slice(0,6))}/>}
           <button className="action green" disabled={busy} onClick={()=>void(phoneCodeSent?confirmPhoneCode():requestPhoneCode())}>{busy?"جارٍ التنفيذ…":phoneCodeSent?"تأكيد الرمز والدخول":"إرسال رمز التحقق SMS"}</button>
           {phoneCodeSent&&<button type="button" onClick={()=>{setPhoneCodeSent(false);setPhoneCode("");setAuthMessage("");}}>تغيير رقم الهاتف</button>}
           <small className="profile-auth-message">ستحتاج إلى استقبال رسالة SMS. قد تُطبق رسوم من شركة الاتصالات.</small>
