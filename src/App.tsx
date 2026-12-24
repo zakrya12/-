@@ -167,11 +167,43 @@ export default function App() {
   function deleteAnnouncement(id:string) { setDeletedAnnouncementIds(ids => ids.includes(id) ? ids : [...ids,id]); toast("تم حذف الإشعار من قائمتك"); }
   function clearAnnouncements() { if (!visibleAnnouncements.length) return; setDeletedAnnouncementIds(ids => [...new Set([...ids,...visibleAnnouncements.map(item=>item.id)])]); toast("تم حذف جميع الإشعارات"); }
   useEffect(() => { localStorage.setItem("kingdom_notification_prefs", JSON.stringify(notificationPrefs)); }, [notificationPrefs]);
-  useEffect(() => { if (!announcements.length) return; const ids=announcements.map(item=>item.id); if (knownAnnouncementIds.current === null) { knownAnnouncementIds.current=ids; return; } const fresh=announcements.filter(item=>!knownAnnouncementIds.current!.includes(item.id)); knownAnnouncementIds.current=ids; if (fresh.length && notificationPrefs.enabled && notificationPrefs.sound) playNotificationTone(); }, [announcements, notificationPrefs.enabled, notificationPrefs.sound]);
+  useEffect(() => {
+    if (!announcements.length) return;
+    const ids = announcements.map(item => item.id);
+    if (knownAnnouncementIds.current === null) {
+      knownAnnouncementIds.current = ids;
+      return;
+    }
+    const fresh = announcements.filter(item => !knownAnnouncementIds.current!.includes(item.id));
+    knownAnnouncementIds.current = ids;
+    if (!fresh.length || !notificationPrefs.enabled) return;
+    const latest = fresh[0];
+    notify(latest.title + " — " + latest.message);
+    window.setTimeout(() => notify(""), 6500);
+    if (notificationPrefs.sound) playNotificationTone();
+    try {
+      if ("Notification" in window && Notification.permission === "granted") {
+        const notice = new Notification(latest.title, { body: latest.message, icon: "/logo.webp", tag: latest.id });
+        notice.onclick = () => {
+          window.focus();
+          openAnnouncement(latest);
+          notice.close();
+        };
+      }
+    } catch {}
+  }, [announcements, notificationPrefs.enabled, notificationPrefs.sound]);
   function playNotificationTone() {
     try { const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext; if (!AudioContextClass) return; const ctx = new AudioContextClass(); const now = ctx.currentTime; [740, 990].forEach((frequency, index) => { const oscillator=ctx.createOscillator(); const gain=ctx.createGain(); oscillator.type="sine"; oscillator.frequency.value=frequency; gain.gain.setValueAtTime(0.0001,now+index*0.13); gain.gain.exponentialRampToValueAtTime(0.12,now+index*0.13+0.025); gain.gain.exponentialRampToValueAtTime(0.0001,now+index*0.13+0.19); oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(now+index*0.13); oscillator.stop(now+index*0.13+0.2); }); window.setTimeout(()=>void ctx.close(),700); } catch {}
   }
-  function saveNotificationChoice(enabled:boolean,sound:boolean) { setNotificationPrefs({enabled,sound}); localStorage.setItem("kingdom_notification_prefs",JSON.stringify({enabled,sound})); setShowNotificationSetup(false); if(enabled&&sound) playNotificationTone(); }
+  function saveNotificationChoice(enabled:boolean,sound:boolean) {
+    setNotificationPrefs({ enabled, sound });
+    localStorage.setItem("kingdom_notification_prefs", JSON.stringify({ enabled, sound }));
+    setShowNotificationSetup(false);
+    if (enabled && "Notification" in window && Notification.permission === "default") {
+      void Notification.requestPermission().catch(() => {});
+    }
+    if (enabled && sound) playNotificationTone();
+  }
   function openAnnouncement(item:Announcement) { setReadAnnouncementIds(ids=>ids.includes(item.id)?ids:[...ids,item.id]); if(item.target==="maps" || item.level) menu("maps"); else if(item.target==="shop") menu("shop"); else toast("تم فتح الرسالة وقراءتها"); }
   useEffect(() => {
     fetch(KINGDOM_API_URL+"?action=config",{headers:{apikey:KINGDOM_PUBLIC_KEY}}).then(async r=>{if(!r.ok)throw new Error("config");return r.json();}).then(data=>{if(data.settings)setGameSettings(v=>({...v,...data.settings}));}).catch(()=>{});
