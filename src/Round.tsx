@@ -469,7 +469,7 @@ export default function Round({
     if (!active || count || busy) return;
     const timer = window.setInterval(() => {
       setCursedCells(current => {
-        if (!current.length) return current;
+        if (!current.length || current.length >= 9) return current;
         const source = current[phaseRef.current % current.length];
         const candidates = [source - 1, source + 1, source - 7, source + 7].filter(n => n >= 0 && n < 49 && !(source % 7 === 0 && n === source - 1) && !(source % 7 === 6 && n === source + 1) && !current.includes(n));
         if (!candidates.length) return current;
