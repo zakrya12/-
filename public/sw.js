@@ -1,4 +1,4 @@
-const CACHE_NAME = "kingdom-gems-pwa-v2";
+const CACHE_NAME = "kingdom-gems-pwa-v3";
 const APP_SHELL = ["/", "/manifest.json", "/logo.webp"];
 
 self.addEventListener("install", (event) => {
