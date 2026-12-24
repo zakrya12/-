@@ -123,21 +123,26 @@ export default function Round({
     } else setVoiceLine("");
     play("win");
     if (!p.effects && !hasFeature("victoryEffects")) return;
-    let i = 0;
-    const t = setInterval(() => {
+    // One bounded celebration burst prevents overlapping full-screen confetti canvases.
+    confetti.reset();
+    const t = window.setTimeout(() => {
       confetti({
-        particleCount: 65,
-        startVelocity: 30,
-        spread: 360,
-        origin: {
-          x: 0.13 + Math.random() * 0.74,
-          y: 0.1 + Math.random() * 0.48,
-        },
-        ticks: 110,
+        particleCount: 72,
+        startVelocity: 24,
+        spread: 300,
+        scalar: 0.82,
+        ticks: 72,
+        gravity: 1.25,
+        origin: { x: 0.5, y: 0.48 },
+        disableForReducedMotion: true,
       });
-      if (++i === 9) clearInterval(t);
-    }, 270);
-    return () => clearInterval(t);
+    }, 0);
+    const stop = window.setTimeout(() => confetti.reset(), 1500);
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(stop);
+      confetti.reset();
+    };
   }, [result]);
   function win(skip = false) {
     update((a) => ({
@@ -318,7 +323,7 @@ export default function Round({
           </span>
         </div>
         <div
-          className={`board shape${level % 4}`}
+          className={`board shape${level % 4} level-skin-${(level - 1) % 15}`}
           dir="ltr"
           style={{ borderColor: `hsl(${level * 31},90%,74%)` }}
         >
