@@ -177,7 +177,7 @@ export default function App() {
     const ids = announcements.map(item => item.id);
     if (knownAnnouncementIds.current === null) {
       knownAnnouncementIds.current = ids;
-      const launchUpdate = announcements.find(item => item.id === "2026-12-24-identity-store-timed-purchases") || announcements.find(item => item.id === "2026-12-24-four-new-gameplay-systems");
+      const launchUpdate = announcements.find(item => item.id === "2026-12-24-identity-store-timed-purchases");
       if (launchUpdate && !readAnnouncementIds.includes(launchUpdate.id)) {
         notify(launchUpdate.title + " — " + launchUpdate.message);
         window.setTimeout(() => notify(""), 8000);
