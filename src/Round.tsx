@@ -268,13 +268,8 @@ export default function Round({
       }
       const cursedCleared = cursedCells.filter(cell => cleared.has(cell));
       if (cursedCleared.length) {
-        setCursedCells(current => {
-          const remaining = current.filter(cell => !cleared.has(cell));
-          const neighbors = cursedCleared.flatMap(cell => [cell-1,cell+1,cell-7,cell+7].filter(n => n>=0 && n<49 && !(cell%7===0&&n===cell-1) && !(cell%7===6&&n===cell+1) && !cleared.has(n)));
-          const spread = neighbors.find(n => !remaining.includes(n));
-          return spread === undefined ? remaining : [...remaining, spread];
-        });
-        fx("طهّرت جوهرة ملعونة! احذر من انتشار اللعنة 🟣");
+        setCursedCells(current => current.filter(cell => !cleared.has(cell)));
+        fx("طهّرت الجوهرة الملعونة وأوقفت انتشارها! ✨");
       }
       if (guardianRemaining > 0) {
         const damage = hits.length * 24 + combo * 35;
