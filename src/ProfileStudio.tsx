@@ -114,7 +114,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
       await cloudRequest("/rest/v1/player_profile_cosmetics?on_conflict=user_id,cosmetic_key",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({user_id:session.user.id,cosmetic_key:item.key,category:item.category==="name_style"?"name_color":item.category,price:item.price})});
       setOwned(old=>old.includes(item.key)?old:[...old,item.key]);
       onChange({coins:player.coins-item.price});
-      const patch:Partial<Settings> = item.category==="frame"?{active_frame_key:item.key}:item.category==="background"?{active_background_key:item.key}:item.category==="name_frame"?{active_name_frame_key:item.key}:item.category==="player_id"?{custom_player_id:item.value}:{active_name_color_key:item.key};
+      const patch:Partial<Settings> = item.category==="frame"?{active_frame_key:item.key}:item.category==="background"?{active_background_key:item.key}:item.category==="name_frame"?{active_name_frame_key:item.key}:item.category==="player_id"?{custom_player_id:item.value}:{active_name_color_key:item.key,active_name_glow_key:item.key};
       await updateSettings(patch);
       toast("تم شراء "+item.name+" وتجهيزه بنجاح.");
     } catch(e){toast("لم تكتمل عملية الشراء: "+friendlyError(e));}
@@ -133,6 +133,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
   const ownedCount = owned.length;
   const previewStyle = selectedBackground ? {background:"radial-gradient(circle at 20% 15%,hsla("+selectedBackground.hue+",90%,75%,.45),transparent 42%),linear-gradient(135deg,hsl("+selectedBackground.hue+" 65% 28%),#160a35 85%)"} : {};
   const nameStyle = selectedNameStyle ? {color:"hsl("+selectedNameStyle.hue+" 95% 78%)",textShadow:"0 0 7px hsl("+selectedNameStyle.hue+" 100% 65%),0 0 18px hsl("+selectedNameStyle.hue+" 100% 50%)"} : {};
+  const nameFrameStyle = selectedNameFrame ? {padding:"3px 9px",border:"1px solid hsl("+selectedNameFrame.hue+" 95% 75%)",borderRadius:"12px",background:"linear-gradient(135deg,hsl("+selectedNameFrame.hue+" 70% 30% / .8),#160a35)"} : {};
   const avatarStyle = selectedFrame ? {borderColor:"hsl("+selectedFrame.hue+" 95% 72%)",boxShadow:"0 0 0 3px hsl("+selectedFrame.hue+" 85% 45%),0 0 22px hsl("+selectedFrame.hue+" 100% 65%)"} : {};
   return <section className="profile-studio" dir="rtl">
     <div className="profile-showcase" style={previewStyle}>
@@ -142,7 +143,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
           <img src={player.face} alt="صورة اللاعب" style={avatarStyle}/><span className="profile-avatar-crown">♛</span>
         </div>
         <div className="profile-hero-info">
-          <div className={"profile-player-name "+(selectedNameFrame?.animated?"name-animated":"")} style={{...nameStyle,"--cosmetic-hue":(selectedNameFrame?.hue||selectedNameStyle?.hue||45)+"deg"} as React.CSSProperties}>{player.name||"بطل المملكة"}</div>
+          <div className={"profile-player-name "+(selectedNameFrame?.animated?"name-animated":"")} style={{...nameStyle,...nameFrameStyle,"--cosmetic-hue":(selectedNameFrame?.hue||selectedNameStyle?.hue||45)+"deg"} as React.CSSProperties}>{player.name||"بطل المملكة"}</div>
           <div className="profile-id-line">ID: {currentId}</div>
           <div className="profile-title-line">{playerStats.wins>=103?"أسطورة الجواهر":playerStats.wins>=50?"سيد العوالم":playerStats.wins>=10?"بطل المملكة":"مغامر المملكة"}</div>
         </div>
