@@ -56,7 +56,7 @@ begin
   if p_cosmetic_key is null or char_length(p_cosmetic_key) < 3 or char_length(p_cosmetic_key) > 100 then
     raise exception 'invalid_cosmetic';
   end if;
-  if p_category not in ('frame','background','name_frame','player_id','name_color','name_glow') then
+  if p_category is null or p_category not in ('frame','background','name_frame','player_id','name_color','name_glow') then
     raise exception 'invalid_category';
   end if;
   if p_duration_count is null or p_duration_count < 1 then
