@@ -80,8 +80,14 @@ export default function Round({
     [epoch, bump] = useState(0),
     [voiceLine, setVoiceLine] = useState(""),
     [extraLifeUsed, setExtraLifeUsed] = useState(false),
-    [cinemaIntro, setCinemaIntro] = useState(premiumLevel);
+    [cinemaIntro, setCinemaIntro] = useState(premiumLevel),
+    [pathChoice, setPathChoice] = useState<"storm" | "treasure" | null>(null),
+    [phase, setPhase] = useState(0),
+    [chargedColor, setChargedColor] = useState<number | null>(null),
+    [secretProgress, setSecretProgress] = useState(0),
+    [secretClaimed, setSecretClaimed] = useState(false);
   const drag = useRef([0, 0]);
+  const phaseRef = useRef(0);
   useEffect(() => {
     if (!premiumLevel) { setCinemaIntro(false); return; }
     setCinemaIntro(true);
@@ -91,13 +97,19 @@ export default function Round({
   }, [level, premiumLevel]);
   const boostApplied = useRef(false);
   useEffect(() => { if (!boostApplied.current && hasFeature("startingBoosts")) { boostApplied.current = true; update(a => ({ ...a, inventory:a.inventory.map((v,i)=>i<3?v+1:v) })); } }, []);
-  const goal = Math.round((level <= 10 ? 600 + level * 30 + level * level * 0.22 : level <= 30 ? (600 + level * 30 + level * level * 0.22) * 1.2 : level <= 60 ? (600 + level * 30 + level * level * 0.22) * 1.5 : level <= 100 ? (600 + level * 30 + level * level * 0.22) * 1.9 : [16000, 21000, 27000][level - 101]) * (hasFeature("hardMode")?1.25:hasFeature("relaxedMode")?0.8:1)),
-    reward = (2 + Math.floor(level / 30)) * (hasFeature("doubleCoins")?2:1) + (hasFeature("bonusCoins")?5:0) + (hasFeature("coinMagnet")?2:0),
-    active = !paused && !covered && !result && !cinemaIntro;
+  const baseGoal = Math.round((level <= 10 ? 600 + level * 30 + level * level * 0.22 : level <= 30 ? (600 + level * 30 + level * level * 0.22) * 1.2 : level <= 60 ? (600 + level * 30 + level * level * 0.22) * 1.5 : level <= 100 ? (600 + level * 30 + level * level * 0.22) * 1.9 : [16000, 21000, 27000][level - 101]) * (hasFeature("hardMode")?1.25:hasFeature("relaxedMode")?0.8:1));
+  const goal = Math.round(baseGoal * (pathChoice === "treasure" ? 1.12 : pathChoice === "storm" ? 0.9 : 1)),
+    reward = (2 + Math.floor(level / 30)) * (hasFeature("doubleCoins")?2:1) + (hasFeature("bonusCoins")?5:0) + (hasFeature("coinMagnet")?2:0) + (pathChoice === "treasure" ? 5 : pathChoice === "storm" ? 2 : 0),
+    active = !paused && !covered && !result && !cinemaIntro && !!pathChoice;
   const focus = (level - 1) % (level < 6 ? 5 : 6);
   const play = (s: string, variant = level) => {
     if (p.sound) sound(s, variant);
   };
+  function choosePath(choice: "storm" | "treasure") {
+    setPathChoice(choice);
+    setTime(t => Math.max(1, t + (choice === "storm" ? 10 : -5)));
+    fx(choice === "storm" ? "اخترت مسار العاصفة: وقت إضافي وهدف أسرع!" : "اخترت مسار الكنز: هدف أعلى ومكافأة أكبر!");
+  }
   useEffect(() => {
     if (!active) return;
     if (count) {
@@ -120,6 +132,26 @@ export default function Round({
     const t = setTimeout(() => setHint(move(board)), hasFeature("instantHint")?900:hasFeature("autoHint")?3000:6500);
     return () => clearTimeout(t);
   }, [board, busy, active, count, selected]);
+  useEffect(() => {
+    if (!active || count || busy) return;
+    const timer = window.setInterval(() => {
+      phaseRef.current += 1;
+      const row = (level + phaseRef.current) % 7;
+      const shift = phaseRef.current % 2 ? 1 : -1;
+      setBoard(current => {
+        const next = current.slice();
+        const start = row * 7;
+        const cells = current.slice(start, start + 7);
+        const moved = shift > 0 ? [cells[6], ...cells.slice(0, 6)] : [...cells.slice(1), cells[0]];
+        next.splice(start, 7, ...moved);
+        return next;
+      });
+      setPhase(phaseRef.current);
+      fx("تحوّل ميدان الجواهر!");
+      window.setTimeout(() => fx(""), 900);
+    }, 18000);
+    return () => window.clearInterval(timer);
+  }, [active, count, level, busy]);
   useEffect(() => {
     if (result !== "win") return;
     const grant = p.voiceTextsEnabled && hasFeature("voiceTexts");
@@ -174,8 +206,21 @@ export default function Round({
     lock(true);
     select(-1);
     let combo = 0,
-      total = extra;
+      total = extra,
+      secretHits = 0,
+      resonance = chargedColor;
+    const secretColor = (level + 2) % (level < 6 ? 5 : 6);
     while (hits.length) {
+      if (resonance !== null && hits.some(i => a[i] === resonance)) {
+        const resonant = a.flatMap((v, i) => v === resonance ? [i] : []);
+        hits = [...new Set([...hits, ...resonant])];
+        resonance = null;
+        fx("انفجار الجوهرة الرنانة!");
+      } else if (resonance === null && hits.length >= 4) {
+        resonance = a[hits[Math.floor(hits.length / 2)]];
+        fx("تكوّنت جوهرة رنانة! طابق لونها لتفجير كل الجواهر المشابهة.");
+      }
+      secretHits += hits.filter(i => a[i] === secretColor).length;
       combo++;
       mark(hits);
       const points =
@@ -194,6 +239,14 @@ export default function Round({
       await sleep(240);
       hits = lines(a);
     }
+    const nextSecretProgress = Math.min(9, secretProgress + secretHits);
+    if (!secretClaimed && nextSecretProgress >= 9) {
+      total += 350;
+      setSecretClaimed(true);
+      fx("اكتشفت سر المملكة! +٣٥٠ نقطة");
+    }
+    setSecretProgress(nextSecretProgress);
+    setChargedColor(resonance);
     setScore(score + total);
     update((a) => ({ ...a, totalScore: (a.totalScore || 0) + total, day: { ...a.day, points: a.day.points + total } }));
     if (score + total >= goal) win();
@@ -338,6 +391,11 @@ export default function Round({
             {score} / {goal}
           </span>
         </div>
+        <div className="gem-quest-strip" aria-live="polite">
+          <span>🌀 تحوّل الميدان: {phase}</span>
+          <span className={secretClaimed ? "secret-found" : ""}>{secretClaimed ? "🔓 تم كشف سر المملكة" : `🔒 سر مخفي ${secretProgress}/9`}</span>
+          {chargedColor !== null && <span className="resonance-ready">💠 جوهرة رنانة جاهزة</span>}
+        </div>
         <div
           className={`board shape${level % 4} level-skin-${(level - 1) % 15}`}
           dir="ltr"
@@ -347,7 +405,7 @@ export default function Round({
             <button
               key={i}
               aria-label={`جوهرة ${v + 1}`}
-              className={`${selected === i ? "selected" : ""} ${hint.includes(i) ? "hint" : ""}`}
+              className={`${selected === i ? "selected" : ""} ${hint.includes(i) ? "hint" : ""} ${chargedColor === v ? "resonance-gem" : ""}`}
               onPointerDown={(e) => {
                 drag.current = [e.clientX, e.clientY];
                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -371,6 +429,7 @@ export default function Round({
             >
               <div key={epoch} className={hit.includes(i) ? "burst" : "drop"}>
                 <Icon id={8 + v} />
+                {chargedColor === v && <span className="resonance-mark" aria-label="جوهرة رنانة">✦</span>}
               </div>
             </button>
           ))}
@@ -426,7 +485,22 @@ export default function Round({
           </button>
         </div>
       </section>
-      {!!count && (
+      {!pathChoice && !result && (
+        <div className="veil path-choice-veil">
+          <div className="path-choice-panel" role="dialog" aria-modal="true" aria-label="اختر مسار المرحلة">
+            <div className="path-choice-crown">👑</div>
+            <h2>اختر مصير هذه المرحلة</h2>
+            <p>كل طريق يغيّر قواعد التحدي والمكافأة. لا يمكنك التبديل بعد بدء اللعب.</p>
+            <button className="path-choice-card storm-path" onClick={() => choosePath("storm")}>
+              <span className="path-choice-icon">🌪️</span><span><b>مسار العاصفة</b><small>وقت إضافي 10 ثوانٍ • هدف نقاط أقل • مكافأة إضافية صغيرة</small></span><strong>اختيار</strong>
+            </button>
+            <button className="path-choice-card treasure-path" onClick={() => choosePath("treasure")}>
+              <span className="path-choice-icon">💎</span><span><b>مسار الكنز</b><small>هدف أعلى 12٪ • وقت أقل 5 ثوانٍ • مكافأة أكبر</small></span><strong>اختيار</strong>
+            </button>
+          </div>
+        </div>
+      )}
+      {!!count && pathChoice && (
         <div className="veil">
           <div key={count} className="count">
             {count}
