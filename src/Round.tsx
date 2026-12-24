@@ -298,7 +298,7 @@ export default function Round({
   }
   return (
     <main className="round screen">
-      <section className={`game pop world-theme-${Math.floor((level - 1) / 10)} level-variant-${level % 10} ${level >= 101 ? `special-level-${level}` : ""}`}>
+      <section className={`game pop world-theme-${Math.floor((level - 1) / 10)} level-variant-${level % 10} ${level >= 101 ? `special-level-${level}` : ""}`} style={{ "--level-hue": `${(level * 37) % 360}deg` } as React.CSSProperties}>
         {level >= 101 && <div className="special-level-aura" aria-hidden="true"><span>{level === 101 ? "🌌" : level === 102 ? "🐉" : "👑"}</span><b>{level === 101 ? "بوابة المجرّات" : level === 102 ? "عرين التنين" : "تاج الخلود"}</b></div>}
         <div className="flex items-center justify-between gap-2">
           <button
@@ -428,7 +428,7 @@ export default function Round({
               <div className="victory-orbit victory-orbit-one" />
               <div className="victory-orbit victory-orbit-two" />
               <div className="victory-particles">{range(level >= 101 ? 34 : 22).map(i => <i key={i} style={{ "--particle-i": i, "--particle-delay": `${(i % 9) * -0.23}s` } as React.CSSProperties}>{["✦","◆","✧","●","✺"][i % 5]}</i>)}</div>
-              <strong>{level >= 101 ? worldNames[level - 1] : worldNames[Math.floor((level - 1) / 10)]}</strong>
+              <strong>{level >= 101 ? worldNames[level - 91] : worldNames[Math.floor((level - 1) / 10)]}</strong>
               <small>{level === 103 ? "تُوّجت أسطورة المملكة!" : level === 102 ? "قوة التنين أصبحت لك!" : level === 101 ? "فتحت بوابة المجرّات!" : ["انتصار الزمرد","كنز الماس","نبض القلوب","وهج الياقوت","مجد النجوم","ذهب الأبطال","سحر البلور","سر القمر","لمسة السحر","نصر العرش"][Math.floor((level - 1) / 10)]}</small>
             </div>
           )}
