@@ -133,7 +133,7 @@ export default function Round({
     return () => clearTimeout(t);
   }, [board, busy, active, count, selected]);
   useEffect(() => {
-    if (!active || count) return;
+    if (!active || count || busy) return;
     const timer = window.setInterval(() => {
       phaseRef.current += 1;
       const row = (level + phaseRef.current) % 7;
@@ -151,7 +151,7 @@ export default function Round({
       window.setTimeout(() => fx(""), 900);
     }, 18000);
     return () => window.clearInterval(timer);
-  }, [active, count, level]);
+  }, [active, count, level, busy]);
   useEffect(() => {
     if (result !== "win") return;
     const grant = p.voiceTextsEnabled && hasFeature("voiceTexts");
