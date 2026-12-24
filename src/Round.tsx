@@ -103,7 +103,8 @@ export default function Round({
     [legendaryReady, setLegendaryReady] = useState(false),
     [legendaryColor] = useState((level + 3) % (level < 6 ? 5 : 6)),
     [mirrorRow, setMirrorRow] = useState<number | null>(null),
-    [crownPhase, setCrownPhase] = useState(0);
+    [crownPhase, setCrownPhase] = useState(0),
+    [crownObjectiveProgress, setCrownObjectiveProgress] = useState(0);
   const drag = useRef([0, 0]);
   const phaseRef = useRef(0);
   useEffect(() => {
@@ -234,7 +235,9 @@ export default function Round({
       mineStageLocal = mineStage,
       legendaryChargeLocal = legendaryCharge,
       legendaryReadyLocal = legendaryReady,
-      runeCellLocal = runeCell;
+      runeCellLocal = runeCell,
+      crownPhaseLocal = crownPhase,
+      crownObjectiveProgressLocal = crownObjectiveProgress;
     const secretColor = (level + 2) % (level < 6 ? 5 : 6);
     while (hits.length) {
       if (resonance !== null && hits.some(i => a[i] === resonance)) {
@@ -305,6 +308,18 @@ export default function Round({
           return next;
         });
       }
+      if (level === 103 && crownPhaseLocal < 3) {
+        const objectiveColor = [0, 2, 4][crownPhaseLocal];
+        crownObjectiveProgressLocal += hits.filter(index => a[index] === objectiveColor).length;
+        if (crownObjectiveProgressLocal >= 10) {
+          crownPhaseLocal += 1;
+          crownObjectiveProgressLocal = 0;
+          setCrownPhase(crownPhaseLocal);
+          setCrownObjectiveProgress(0);
+          total += 350;
+          fx(crownPhaseLocal === 3 ? "اكتملت مراحل التاج الثلاث! الطريق إلى العرش مفتوح 👑" : "اكتملت مرحلة من تحدي التاج! +٣٥٠ نقطة");
+        } else setCrownObjectiveProgress(crownObjectiveProgressLocal);
+      }
       if (!legendaryReadyLocal) {
         legendaryChargeLocal += hits.length;
         if (legendaryChargeLocal >= 20) {
@@ -334,7 +349,8 @@ export default function Round({
     setChargedColor(resonance);
     setScore(score + total);
     update((a) => ({ ...a, totalScore: (a.totalScore || 0) + total, day: { ...a.day, points: a.day.points + total } }));
-    if (score + total >= goal) win();
+    if (score + total >= goal && (level !== 103 || crownPhaseLocal >= 3)) win();
+    else if (score + total >= goal && level === 103 && crownPhaseLocal < 3) fx("تحدي التاج: أكمل أهداف الجواهر الثلاثة قبل الفوز!");
     else if (!move(a).length) {
       fx("خلط الجواهر");
       await sleep(500);
@@ -490,10 +506,6 @@ export default function Round({
     }, 25000);
     return () => window.clearInterval(timer);
   }, [active, count, level, busy]);
-  useEffect(() => {
-    if (level !== 103) return;
-    setCrownPhase(Math.min(3, Math.floor((score / Math.max(1, goal)) * 3)));
-  }, [level, score, goal]);
   return (
     <main className={`round screen ${premiumLevel ? "vip-level-game" : ""}`}>
       {cinemaIntro && <div className="vip-entry-cinema" role="status" aria-label="مشهد دخول المستوى المميز"><div className="vip-entry-sky"/><div className="vip-entry-rays"/><div className="vip-entry-ring vip-entry-ring-one"/><div className="vip-entry-ring vip-entry-ring-two"/><div className="vip-entry-gem">{level>=101?["🌌","🐉","👑"][level-101]:"💎"}</div><div className="vip-entry-title"><small>تجربة النخبة • بوابة المستوى</small><strong>المستوى {level.toLocaleString("ar-SA")}</strong><span>تم فتح بوابتك الخاصة</span></div><div className="vip-entry-stars">✦　✧　✦　✧　✦</div></div>}
@@ -535,7 +547,7 @@ export default function Round({
           <span>ᚱ الرموز {runeCount}/3</span>
           <span className={legendaryReady ? "mechanic-legendary-ready" : ""}>💎 الأسطورية {legendaryReady ? "جاهزة!" : `${legendaryCharge}/20`}</span>
           {mirrorRow !== null && <span>🪞 انعكاس الصف {mirrorRow + 1}</span>}
-          {level === 103 && <span className="crown-challenge">👑 التاج {crownPhase}/3</span>}
+          {level === 103 && <span className="crown-challenge">👑 التاج {crownPhase}/3 • {["💚 اجمع الزمرد","❤️ اجمع الياقوت","💛 اجمع الذهب","اكتمل التحدي"][crownPhase]} {crownPhase < 3 ? `(${crownObjectiveProgress}/10)` : "✓"}</span>}
         </div>
         <div
           className={`board shape${level % 4} level-skin-${(level - 1) % 15}`}
