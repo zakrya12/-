@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import "./ProfileStudio.css";
 import { Award, BadgeCheck, Crown, Gem, LockKeyhole, LogIn, LogOut, Share2, Trophy, UserRound } from "lucide-react";
 import type { Player } from "./game";
 import { cloudRequest, consumeAuthRedirect, currentSession, resetPassword, signIn, signInGoogle, signOut, signUp, type CloudSession } from "./profileCloud";
