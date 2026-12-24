@@ -226,7 +226,15 @@ export default function Round({
     let combo = 0,
       total = extra,
       secretHits = 0,
-      resonance = chargedColor;
+      resonance = chargedColor,
+      guardianRemaining = guardianHp,
+      vaultProgressLocal = vaultProgress,
+      vaultOpenedLocal = vaultOpened,
+      mineProgressLocal = mineProgress,
+      mineStageLocal = mineStage,
+      legendaryChargeLocal = legendaryCharge,
+      legendaryReadyLocal = legendaryReady,
+      runeCellLocal = runeCell;
     const secretColor = (level + 2) % (level < 6 ? 5 : 6);
     while (hits.length) {
       if (resonance !== null && hits.some(i => a[i] === resonance)) {
@@ -268,28 +276,33 @@ export default function Round({
         });
         fx("طهّرت جوهرة ملعونة! احذر من انتشار اللعنة 🟣");
       }
-      if (guardianHp > 0) {
+      if (guardianRemaining > 0) {
         const damage = hits.length * 24 + combo * 35;
-        setGuardianHp(hp => Math.max(0, hp - damage));
-        if (guardianHp - damage <= 0) { total += 450; fx("سقط حارس المملكة! مكافأة +٤٥٠ 👑"); }
+        guardianRemaining = Math.max(0, guardianRemaining - damage);
+        setGuardianHp(guardianRemaining);
+        if (guardianRemaining === 0) { total += 450; fx("سقط حارس المملكة! مكافأة +٤٥٠ 👑"); }
         else fx("ضربة للحارس! -" + damage + " صحة");
       }
-      const nextVault = vaultProgress + hits.length;
-      if (!vaultOpened && nextVault >= 14) {
+      vaultProgressLocal += hits.length;
+      if (!vaultOpenedLocal && vaultProgressLocal >= 14) {
+        vaultOpenedLocal = true;
         setVaultOpened(true);
         total += 280;
         fx("فُتح الصندوق السري! كنز +٢٨٠ 💰");
       }
-      setVaultProgress(nextVault);
-      const nextMine = mineProgress + hits.length;
-      if (mineStage < 3 && nextMine >= 18) {
-        setMineProgress(nextMine - 18);
-        setMineStage(stage => Math.min(3, stage + 1));
+      setVaultProgress(vaultProgressLocal);
+      mineProgressLocal += hits.length;
+      if (mineStageLocal < 3 && mineProgressLocal >= 18) {
+        mineProgressLocal -= 18;
+        mineStageLocal += 1;
+        setMineProgress(mineProgressLocal);
+        setMineStage(mineStageLocal);
         total += 220;
         fx("منجم الجواهر: اكتملت مرحلة التعدين! +٢٢٠ ⛏️");
-      } else setMineProgress(nextMine);
-      if (combo >= 2 && hits.includes(runeCell)) {
-        setRuneCell((runeCell + 17) % 49);
+      } else setMineProgress(mineProgressLocal);
+      if (combo >= 2 && hits.includes(runeCellLocal)) {
+        runeCellLocal = (runeCellLocal + 17) % 49;
+        setRuneCell(runeCellLocal);
         setRuneCount(current => {
           const next = current + 1;
           if (next >= 3) { setRuneBoostUntil(Date.now() + 10000); fx("اكتملت رموز المملكة! مضاعف نقاط لمدة ١٠ ثوانٍ ✨"); return 0; }
@@ -297,13 +310,15 @@ export default function Round({
           return next;
         });
       }
-      if (!legendaryReady) {
-        const charge = legendaryCharge + hits.length;
-        if (charge >= 20) {
+      if (!legendaryReadyLocal) {
+        legendaryChargeLocal += hits.length;
+        if (legendaryChargeLocal >= 20) {
+          legendaryChargeLocal = 20;
+          legendaryReadyLocal = true;
           setLegendaryCharge(20);
           setLegendaryReady(true);
           fx("الجوهرة الأسطورية اكتملت! اضغط جوهرة بلونها لإطلاق الانفجار 💎");
-        } else setLegendaryCharge(charge);
+        } else setLegendaryCharge(legendaryChargeLocal);
       }
       a = fall(a, hits, level);
       const [portalA, portalB] = portalCells;
