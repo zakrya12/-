@@ -805,7 +805,7 @@ export default function App() {
         <h3>ثيم صورتك داخل المستوى</h3>
         <p>هذه الميزة لا تعمل إلا إذا منحتك الإدارة صلاحيتها للمستوى المحدد.</p>
         <select value={p.photoThemeLevel} onChange={(e) => change({ photoThemeLevel: Number(e.target.value) })}>
-          {range(100).map((i) => <option key={i+1} value={i+1}>المستوى {i+1}</option>)}
+          {range(103).map((i) => <option key={i+1} value={i+1}>المستوى {i+1}</option>)}
         </select>
         {(hasFeature("photoTheme", p.photoThemeLevel) || hasFeature("customTheme", p.photoThemeLevel)) ? (
           <label className="row photo-upload"><Upload /> اختر صورة الثيم للمستوى {p.photoThemeLevel}
@@ -1046,7 +1046,7 @@ export default function App() {
         className={`world world-${Math.floor(((level || p.level) - 1) / 10)}`}
         style={{
           filter: level ? `hue-rotate(${((level - 1) * 37) % 360}deg)` : "",
-          ...(customLook && customLook.expiresAt>Date.now() ? { backgroundImage:`linear-gradient(#18064d55,#18064d55),url(${customLook.image})`,backgroundSize:"cover",backgroundPosition:"center" } : level && p.photoTheme && p.photoThemeLevel === level && hasFeature("photoTheme", level) ? { backgroundImage: `linear-gradient(#18064d55,#18064d55),url(${p.photoTheme})`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
+          ...(customLook && customLook.expiresAt>Date.now() ? { backgroundImage:`linear-gradient(180deg,#07051dcc,#09051d88 45%,#07051dcc),url(${customLook.image})`,backgroundSize:"cover",backgroundPosition:"center", backgroundRepeat:"no-repeat" } : level && p.photoTheme && p.photoThemeLevel === level && hasFeature("photoTheme", level) ? { backgroundImage: `linear-gradient(180deg,#07051dcc,#09051d88 45%,#07051dcc),url(${p.photoTheme})`, backgroundSize: "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat" } : {}),
         }}
       />
       {!level ? (
