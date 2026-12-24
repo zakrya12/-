@@ -44,6 +44,42 @@ async function db(path: string, init: RequestInit = {}) {
   if (!response.ok) throw new Error(`db_${response.status}:${raw.slice(0, 300)}`);
   return raw ? JSON.parse(raw) : null;
 }
+async function findPlayerByPublicId(searchId:string) {
+  if(!/^[a-zA-Z0-9_-]{6,80}$/.test(searchId))return {playerId:"",customId:"",error:"invalid"};
+  const customRows=await db(`player_profile_settings?select=user_id,custom_player_id&custom_player_id=ilike.${encodeURIComponent(searchId)}&limit=2`);
+  if(Array.isArray(customRows)&&customRows.length>1)return {playerId:"",customId:"",error:"ambiguous"};
+  if(Array.isArray(customRows)&&customRows[0]){
+    const links=await db(`player_account_links?select=player_id&user_id=eq.${encodeURIComponent(customRows[0].user_id)}&limit=1`);
+    return {playerId:Array.isArray(links)&&links[0]?String(links[0].player_id):"",customId:String(customRows[0].custom_player_id||""),error:""};
+  }
+  const matches=await db(`kingdom_leaderboard?select=player_id&player_id=ilike.${encodeURIComponent(searchId)}%&limit=2`);
+  if(Array.isArray(matches)&&matches.length>1)return {playerId:"",customId:"",error:"ambiguous"};
+  return {playerId:Array.isArray(matches)&&matches[0]?String(matches[0].player_id):"",customId:"",error:""};
+}
+async function getPublicPlayerProfile(playerId:string, customId?:string) {
+  const rows=await db(`kingdom_leaderboard?select=player_id,display_name,avatar_url,best_level,total_score&player_id=eq.${encodeURIComponent(playerId)}&limit=1`);
+  if(!Array.isArray(rows)||!rows[0])return null;
+  const links=await db(`player_account_links?select=user_id&player_id=eq.${encodeURIComponent(playerId)}&limit=1`);
+  let settings:any=null;
+  if(Array.isArray(links)&&links[0]?.user_id){
+    const saved=await db(`player_profile_settings?select=custom_player_id,active_frame_key,active_background_key,active_name_frame_key,stats_json,player_state&user_id=eq.${encodeURIComponent(links[0].user_id)}&limit=1`);
+    settings=Array.isArray(saved)?saved[0]:null;
+  }
+  const stats=settings?.stats_json&&typeof settings.stats_json==="object"?settings.stats_json:{};
+  const state=settings?.player_state&&typeof settings.player_state==="object"?settings.player_state:{};
+  return {
+    display_id:customId||settings?.custom_player_id||String(rows[0].player_id).slice(0,8).toUpperCase(),
+    display_name:rows[0].display_name,
+    avatar_url:rows[0].avatar_url,
+    best_level:Number(rows[0].best_level||1),
+    total_score:Number(rows[0].total_score||0),
+    wins:Number(stats.wins??(Array.isArray(state.won)?state.won.length:0)),
+    games_played:Number(stats.played??state.gamesPlayed??0),
+    active_frame_key:settings?.active_frame_key||null,
+    active_background_key:settings?.active_background_key||null,
+    active_name_frame_key:settings?.active_name_frame_key||null
+  };
+}
 async function requireAdmin(req: Request, purpose: "coin" | "feature" | "settings" = "settings") {
   const key = req.headers.get("x-admin-key") || "";
   if (key.length < 6) return false;
@@ -63,6 +99,54 @@ Deno.serve(async (req: Request) => {
     if (action === "leaderboard") {
       const rows = await db("kingdom_leaderboard?select=display_name,avatar_url,best_level,total_score&order=best_level.desc,total_score.desc&limit=50");
       return reply(200, { players: rows || [] });
+    }
+    if (action === "player_search") {
+      const searchId=String(data.player_id||"").trim();
+      const found=await findPlayerByPublicId(searchId);
+      if(found.error==="invalid")return reply(400,{error:"invalid_player_id",message:"أدخل معرّفًا صحيحًا مكوّنًا من 6 أحرف على الأقل."});
+      if(found.error==="ambiguous")return reply(409,{error:"ambiguous_player",message:"المعرّف غير فريد. أدخل المعرّف كاملًا."});
+      if(!found.playerId)return reply(404,{error:"player_not_found",message:"لم نعثر على لاعب بهذا المعرّف. تأكد من ID وأن اللاعب سجّل اسمه في اللعبة."});
+      const profile=await getPublicPlayerProfile(found.playerId,found.customId||undefined);
+      if(!profile)return reply(404,{error:"player_not_found",message:"لم يتم العثور على ملف اللاعب."});
+      return reply(200,{profile});
+    }
+    if (action === "friends_list") {
+      const playerId=String(data.player_id||"");
+      if(!/^[a-zA-Z0-9_-]{8,80}$/.test(playerId))return reply(400,{error:"invalid_player"});
+      const links=await db(`kingdom_player_friends?select=friend_player_id,created_at&player_id=eq.${encodeURIComponent(playerId)}&order=created_at.desc&limit=100`);
+      const ids=Array.isArray(links)?links.map((x:any)=>String(x.friend_player_id)):[];
+      const friends=(await Promise.all(ids.map(id=>getPublicPlayerProfile(id)))).filter(Boolean);
+      return reply(200,{friends});
+    }
+    if (action === "friends_add") {
+      const playerId=String(data.player_id||""),friendDisplayId=String(data.friend_display_id||"").trim();
+      const displayName=String(data.display_name||"").trim().slice(0,24);
+      const bestLevel=Number(data.best_level),totalScore=Number(data.total_score);
+      const avatarUrl=["/a0.webp","/a1.webp","/a2.webp","/a3.webp"].includes(String(data.avatar_url||""))?String(data.avatar_url):null;
+      if(!/^[a-zA-Z0-9_-]{8,80}$/.test(playerId)||!/^[a-zA-Z0-9_-]{6,80}$/.test(friendDisplayId))return reply(400,{error:"invalid_friend",message:"لا يمكن إضافة هذا المعرّف."});
+      if(displayName.length<2||!Number.isInteger(bestLevel)||bestLevel<1||bestLevel>103||!Number.isSafeInteger(totalScore)||totalScore<0||totalScore>1000000000)return reply(400,{error:"invalid_profile",message:"أكمل اسمك وبيانات ملفك أولًا."});
+      const found=await findPlayerByPublicId(friendDisplayId);
+      if(found.error==="ambiguous")return reply(409,{error:"ambiguous_player",message:"المعرّف غير فريد. أدخل المعرّف كاملًا."});
+      const friendId=found.playerId;
+      if(!friendId||friendId===playerId)return reply(400,{error:"invalid_friend",message:"لا يمكن إضافة هذا اللاعب."});
+      const target=await getPublicPlayerProfile(friendId,found.customId||undefined);
+      if(!target)return reply(404,{error:"friend_not_found",message:"لم يعد ملف اللاعب متاحًا."});
+      const existing=await db(`kingdom_leaderboard?select=best_level,total_score&player_id=eq.${encodeURIComponent(playerId)}&limit=1`);
+      const old=Array.isArray(existing)?existing[0]:null;
+      const own={player_id:playerId,display_name:displayName,avatar_url:avatarUrl,best_level:Math.max(bestLevel,Number(old?.best_level||1)),total_score:Math.max(totalScore,Number(old?.total_score||0)),updated_at:new Date().toISOString()};
+      await db("kingdom_leaderboard?on_conflict=player_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(own)});
+      await db("kingdom_player_friends?on_conflict=player_id,friend_player_id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify([{player_id:playerId,friend_player_id:friendId},{player_id:friendId,friend_player_id:playerId}])});
+      return reply(200,{ok:true});
+    }
+    if (action === "friends_remove") {
+      const playerId=String(data.player_id||""),friendDisplayId=String(data.friend_display_id||"").trim();
+      if(!/^[a-zA-Z0-9_-]{8,80}$/.test(playerId)||!/^[a-zA-Z0-9_-]{6,80}$/.test(friendDisplayId))return reply(400,{error:"invalid_friend"});
+      const found=await findPlayerByPublicId(friendDisplayId);
+      if(!found.playerId)return reply(404,{error:"friend_not_found",message:"لم يتم العثور على هذا الصديق."});
+      const friendId=found.playerId;
+      await db(`kingdom_player_friends?player_id=eq.${encodeURIComponent(playerId)}&friend_player_id=eq.${encodeURIComponent(friendId)}`,{method:"DELETE",headers:{Prefer:"return=minimal"}});
+      await db(`kingdom_player_friends?player_id=eq.${encodeURIComponent(friendId)}&friend_player_id=eq.${encodeURIComponent(playerId)}`,{method:"DELETE",headers:{Prefer:"return=minimal"}});
+      return reply(200,{ok:true});
     }
     if (action === "leaderboard_submit") {
       const playerId = String(data.player_id || "");

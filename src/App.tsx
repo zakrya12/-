@@ -44,6 +44,7 @@ const featureCatalog: [string,string][] = [
 function kingdomPlayerId(){let id=localStorage.getItem("kingdom_player_id");if(!id){id=typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():"player-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem("kingdom_player_id",id);}return id;}
 async function kingdomApi(payload:Record<string,unknown>,adminKey=""){const response=await fetch(KINGDOM_API_URL,{method:"POST",headers:{apikey:KINGDOM_PUBLIC_KEY,"content-type":"application/json",...(adminKey?{"x-admin-key":adminKey}:{})},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.message||"تعذر تنفيذ الطلب");return data;}
 type Announcement = { id: string; title: string; message: string; category?: string; date?: string; level?: number; world?: string; target?: "maps" | "shop" | "level-shop" | "player-profile"; whatsappUrl?: string; };
+type PublicPlayerProfile = { display_id:string; display_name:string; avatar_url?:string|null; best_level:number; total_score:number; wins:number; games_played:number; active_frame_key?:string|null; active_background_key?:string|null; active_name_frame_key?:string|null; };
 const titles: Record<string, string> = {
   notifications: "إشعارات المملكة",
   profile: "ملف اللاعب",
@@ -102,6 +103,14 @@ export default function App() {
     [buy, confirm] = useState(-1),
     [leaders, setLeaders] = useState<Array<{display_name:string; avatar_url?:string|null; best_level:number; total_score:number}>>([]),
     [leaderState, setLeaderState] = useState<"idle"|"loading"|"live"|"offline">("idle"),
+    [friendSearchId, setFriendSearchId] = useState(""),
+    [friendSearchLoading, setFriendSearchLoading] = useState(false),
+    [friendSearchMessage, setFriendSearchMessage] = useState(""),
+    [friendSearchResult, setFriendSearchResult] = useState<PublicPlayerProfile|null>(null),
+    [friendProfiles, setFriendProfiles] = useState<PublicPlayerProfile[]>([]),
+    [friendsLoading, setFriendsLoading] = useState(false),
+    [friendActionBusy, setFriendActionBusy] = useState(""),
+    [selectedFriend, setSelectedFriend] = useState<PublicPlayerProfile|null>(null),
     [coinAdminKey, setCoinAdminKey] = useState(""),
     [featureAdminKey, setFeatureAdminKey] = useState(""),
     [adminDays, setAdminDays] = useState("7"),
@@ -148,6 +157,37 @@ export default function App() {
     notify(s);
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => notify(""), 2600);
+  }
+  async function searchPlayerById() {
+    const value=friendSearchId.trim();
+    if(value.length<6)return setFriendSearchMessage("أدخل معرّف اللاعب الظاهر في ملفه الشخصي.");
+    setFriendSearchLoading(true);setFriendSearchMessage("");setFriendSearchResult(null);setSelectedFriend(null);
+    try {
+      const data=await kingdomApi({action:"player_search",player_id:value});
+      if(!data.profile)throw new Error("لم يتم العثور على لاعب بهذا المعرّف.");
+      setFriendSearchResult(data.profile);setSelectedFriend(data.profile);
+    } catch(e) { setFriendSearchMessage(e instanceof Error?e.message:"تعذر البحث عن اللاعب."); }
+    finally { setFriendSearchLoading(false); }
+  }
+  async function loadFriends() {
+    setFriendsLoading(true);
+    try { const data=await kingdomApi({action:"friends_list",player_id:kingdomPlayerId()});setFriendProfiles(Array.isArray(data.friends)?data.friends:[]); }
+    catch { setFriendProfiles([]); }
+    finally { setFriendsLoading(false); }
+  }
+  async function addFriend(profile:PublicPlayerProfile) {
+    setFriendActionBusy(profile.display_id);
+    try {
+      await kingdomApi({action:"friends_add",player_id:kingdomPlayerId(),friend_display_id:profile.display_id,display_name:p.name||"بطل المملكة",avatar_url:p.face,best_level:Math.max(1,p.level),total_score:Math.max(0,Number(p.totalScore||0))});
+      await loadFriends();toast("تمت إضافة "+profile.display_name+" إلى أصدقائك.");
+    } catch(e) { toast(e instanceof Error?e.message:"تعذرت إضافة اللاعب."); }
+    finally { setFriendActionBusy(""); }
+  }
+  async function removeFriend(profile:PublicPlayerProfile) {
+    setFriendActionBusy(profile.display_id);
+    try { await kingdomApi({action:"friends_remove",player_id:kingdomPlayerId(),friend_display_id:profile.display_id});await loadFriends();toast("تم حذف اللاعب من قائمة أصدقائك."); }
+    catch(e) { toast(e instanceof Error?e.message:"تعذر حذف الصديق."); }
+    finally { setFriendActionBusy(""); }
   }
   useEffect(() => {
     localStorage.setItem("kingdom", JSON.stringify(p));
@@ -247,6 +287,9 @@ export default function App() {
     const timer=window.setTimeout(()=>{ void kingdomApi({action:"leaderboard_submit",player_id:kingdomPlayerId(),display_name:p.name,avatar_url:p.face,best_level:Math.max(1,p.level),total_score:Math.max(0,Number(p.totalScore||0))}).catch(()=>{}); },450);
     return ()=>window.clearTimeout(timer);
   },[p.name,p.face,p.level,p.won.length,p.totalScore]);
+  useEffect(() => {
+    if (page === "friends") { void loadFriends(); setFriendSearchResult(null); setSelectedFriend(null); setFriendSearchMessage(""); }
+  }, [page]);
   useEffect(() => {
     if (page !== "ranking") return;
     let active = true;
@@ -1001,12 +1044,39 @@ export default function App() {
       </>
     ),
     friends: (
-      <>
-        <div className="demo"><Users /></div><h3>ادعُ أصدقاءك إلى المملكة</h3>
-        <p>شارك رابط اللعبة وتحدَّ أصدقاءك لمعرفة من يصل إلى مستوى أعلى. نظام إرسال العملات بين اللاعبين غير مفعّل بعد حتى لا تتعرض الأرصدة للتلاعب.</p>
-        <button className="action green" onClick={()=>void shareGameInvite()}>مشاركة دعوة اللعبة</button>
-        <button className="action violet" onClick={()=>void copyGameLink()}>نسخ رابط اللعبة</button>
-      </>
+      <div className="friends-hub" dir="rtl">
+        <section className="friends-hero-banner">
+          <div className="friends-hero-icon"><Users size={30}/></div>
+          <div><span>مملكة الجواهر الاجتماعية</span><h3>اكتشف الأبطال وأضف أصدقاءك</h3><p>ابحث بالـ ID، افتح بطاقة اللاعب وتابع إنجازاته ومستواه.</p></div>
+          <strong>{friendProfiles.length.toLocaleString("ar-SA")}<small>أصدقاء</small></strong>
+        </section>
+        <section className="friends-search-card">
+          <div className="friends-section-title"><span className="friends-title-icon">⌕</span><div><b>البحث عن لاعب</b><small>أدخل معرّف اللاعب كما يظهر في ملفه الشخصي</small></div></div>
+          <div className="friends-search-row">
+            <input dir="ltr" autoComplete="off" spellCheck={false} placeholder="مثال: A1B2C3D4 أو KJ-777-100" value={friendSearchId} onChange={e=>setFriendSearchId(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void searchPlayerById();}}/>
+            <button type="button" disabled={friendSearchLoading||friendSearchId.trim().length<6} onClick={()=>void searchPlayerById()}>{friendSearchLoading?"جارٍ البحث…":"بحث"} <span>⌕</span></button>
+          </div>
+          <small className="friends-search-hint">يمكنك استخدام المعرّف الأساسي أو المعرّف المميز للاعب.</small>
+          {friendSearchMessage&&<div className="friends-inline-message">{friendSearchMessage}</div>}
+          {friendSearchResult&&<article className="friends-result-card">
+            <div className="friends-result-main"><img src={friendSearchResult.avatar_url||"/a0.webp"} alt="صورة اللاعب"/><div><b>{friendSearchResult.display_name}</b><small dir="ltr">ID: {friendSearchResult.display_id}</small><span>المستوى {friendSearchResult.best_level} · {friendSearchResult.wins.toLocaleString("ar-SA")} انتصار</span></div><i>✦</i></div>
+            <div className="friends-result-stats"><span><b>{friendSearchResult.best_level}</b><small>المستوى</small></span><span><b>{friendSearchResult.total_score.toLocaleString("ar-SA")}</b><small>النقاط</small></span><span><b>{friendSearchResult.wins.toLocaleString("ar-SA")}</b><small>الانتصارات</small></span></div>
+            <div className="friends-result-actions"><button type="button" onClick={()=>setSelectedFriend(friendSearchResult)}>تصفح الملف الشخصي</button>{friendProfiles.some(x=>x.display_id===friendSearchResult.display_id)?<button type="button" className="is-added" disabled>✓ تمت الإضافة</button>:<button type="button" className="add-friend-button" disabled={friendActionBusy===friendSearchResult.display_id} onClick={()=>void addFriend(friendSearchResult)}>{friendActionBusy===friendSearchResult.display_id?"جارٍ الإضافة…":"＋ إضافة صديق"}</button>}</div>
+          </article>}
+        </section>
+        {selectedFriend&&<section className="friends-public-profile">
+          <div className="friends-profile-cover"><span>✦ ✧ 👑 ✧ ✦</span><button type="button" aria-label="إغلاق الملف" onClick={()=>setSelectedFriend(null)}>×</button></div>
+          <div className="friends-profile-identity"><div className="friends-profile-avatar"><img src={selectedFriend.avatar_url||"/a0.webp"} alt="صورة اللاعب"/></div><div><span className="friends-profile-kicker">بطل من أبطال المملكة</span><h3>{selectedFriend.display_name}</h3><small dir="ltr">PLAYER ID · {selectedFriend.display_id}</small></div><span className="friends-profile-crown">♛</span></div>
+          <div className="friends-profile-level"><div><b>المستوى {selectedFriend.best_level}</b><span>{Math.round(Math.min(100,selectedFriend.best_level/103*100))}% من رحلة المملكة</span></div><div className="friends-profile-progress"><i style={{width:Math.min(100,selectedFriend.best_level/103*100)+"%"}}/></div></div>
+          <div className="friends-profile-stats"><div><span>🏆</span><b>{selectedFriend.best_level}</b><small>أعلى مستوى</small></div><div><span>⭐</span><b>{selectedFriend.total_score.toLocaleString("ar-SA")}</b><small>مجموع النقاط</small></div><div><span>👑</span><b>{selectedFriend.wins.toLocaleString("ar-SA")}</b><small>الانتصارات</small></div><div><span>🎮</span><b>{selectedFriend.games_played.toLocaleString("ar-SA")}</b><small>مرات اللعب</small></div></div>
+          <div className="friends-profile-actions">{friendProfiles.some(x=>x.display_id===selectedFriend.display_id)?<button type="button" className="remove-friend-button" disabled={friendActionBusy===selectedFriend.display_id} onClick={()=>void removeFriend(selectedFriend)}>{friendActionBusy===selectedFriend.display_id?"جارٍ الحذف…":"إزالة من الأصدقاء"}</button>:<button type="button" className="add-friend-button" disabled={friendActionBusy===selectedFriend.display_id} onClick={()=>void addFriend(selectedFriend)}>＋ إضافة إلى الأصدقاء</button>}</div>
+        </section>}
+        <section className="friends-list-card">
+          <div className="friends-list-heading"><div><b>قائمة أصدقائك</b><small>اضغط على أي لاعب لتصفح ملفه الشخصي</small></div><button type="button" onClick={()=>void loadFriends()} disabled={friendsLoading}>↻ تحديث</button></div>
+          {friendsLoading?<div className="friends-empty-state">جارٍ تحميل قائمة الأصدقاء…</div>:friendProfiles.length?friendProfiles.map(profile=><button type="button" className="friends-list-item" key={profile.display_id} onClick={()=>setSelectedFriend(profile)}><img src={profile.avatar_url||"/a0.webp"} alt=""/><span><b>{profile.display_name}</b><small dir="ltr">ID: {profile.display_id}</small></span><strong>المستوى {profile.best_level}</strong><i>‹</i></button>):<div className="friends-empty-state"><span>💎</span><b>قائمة أصدقائك ما زالت فارغة</b><small>ابحث عن لاعب باستخدام ID وأضفه لتبدأ رحلتكم معًا.</small></div>}
+        </section>
+        <section className="friends-invite-card"><div><b>ادعُ المزيد من الأبطال</b><small>شارك رابط مملكة الجواهر مع أصدقائك.</small></div><button type="button" onClick={()=>void shareGameInvite()}>مشاركة الدعوة</button><button type="button" className="friends-copy-link" onClick={()=>void copyGameLink()}>نسخ الرابط</button></section>
+      </div>
     ),
     ranking: (
       <>
@@ -1096,12 +1166,10 @@ export default function App() {
               >
                 {p.sound ? <Volume2 /> : <VolumeX />}
               </button>
-              <button className="balance" onClick={() => menu("shop")}>
+              <button className="balance balance-premium" onClick={() => menu("shop")} aria-label={"رصيدك "+p.coins.toLocaleString("ar-SA")+" جوهرة — افتح المتجر"}>
                 <Icon id={4} />
-                <span className="balance-amount">{p.coins.toLocaleString("ar-SA")}</span>
-                <b>
-                  <Plus />
-                </b>
+                <span className="balance-copy"><small>رصيد الجواهر</small><strong className="balance-amount">{p.coins.toLocaleString("ar-SA")}</strong></span>
+                <b><Plus /></b>
               </button>
             </div>
           </header>
