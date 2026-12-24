@@ -1740,3 +1740,6 @@ select {
 @keyframes power-relic-pulse{to{transform:scale(1.18) rotate(8deg)}}
 @media(max-height:560px){.victory-cinema{gap:5px}.victory-rune{width:clamp(76px,17vh,125px)}.victory-cinema>strong{font-size:18px}.victory-cinema>small{font-size:12px}.victory-panel-crest{width:52px;height:52px;font-size:34px}}
 @media(prefers-reduced-motion:reduce){.victory-cinema,.victory-cinema *,.power-cast,.power-cast *{animation:none!important}}
+
+.victory-cinema{box-shadow:inset 0 0 180px hsl(var(--victory-hue,260deg) 90% 58% / .22)}
+.victory-cinema .victory-rune{border-color:hsl(var(--victory-hue,260deg) 95% 82% / .9);box-shadow:0 0 30px hsl(var(--victory-hue,260deg) 95% 68% / .75),0 0 90px var(--victory-glow,#a78bfa88),inset 0 0 32px #fff5}
