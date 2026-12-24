@@ -602,9 +602,9 @@ export default function App() {
       <div className="announcement-list">
         {visibleAnnouncements.length > 0 && <div className="notification-toolbar"><span>رسائل الإشعارات ({visibleAnnouncements.length})</span><button type="button" className="delete-all-notifications" onClick={clearAnnouncements}>حذف جميع الإشعارات</button></div>}
         {visibleAnnouncements.length ? visibleAnnouncements.map(item => (
-          <article className="announcement-card" key={item.id} role="button" tabIndex={0} onClick={() => openAnnouncement(item)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAnnouncement(item);}}}>
+          <article className={"announcement-card "+(readAnnouncementIds.includes(item.id)?"is-read":"is-unread")} key={item.id} role="button" tabIndex={0} onClick={() => openAnnouncement(item)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAnnouncement(item);}}}>
             <button type="button" className="delete-notification" aria-label={`حذف إشعار ${item.title}`} title="حذف الإشعار" onClick={e=>{e.stopPropagation();deleteAnnouncement(item.id);}}>حذف <span aria-hidden="true">×</span></button>
-            <div className="announcement-top"><span className="announcement-kind">{item.category || "تحديث جديد"}</span><time>{item.date || ""}</time></div>
+            <div className="announcement-top"><span className="announcement-kind">{item.category || "تحديث جديد"}</span>{!readAnnouncementIds.includes(item.id)&&<span className="announcement-new-pill">جديد ✦</span>}<time>{item.date || ""}</time></div>
             <h3>{item.title}</h3>
             <p>{item.message}</p>
             {(item.level || item.world) && <div className="announcement-tags">{item.level ? <span>المستوى {item.level}</span> : null}{item.world ? <span>{item.world}</span> : null}</div>}
@@ -1098,7 +1098,7 @@ export default function App() {
               </button>
               <button className="balance" onClick={() => menu("shop")}>
                 <Icon id={4} />
-                {p.coins}
+                <span className="balance-amount">{p.coins.toLocaleString("ar-SA")}</span>
                 <b>
                   <Plus />
                 </b>
