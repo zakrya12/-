@@ -92,6 +92,8 @@ export default function Round({
     [portalCells] = useState<number[]>(() => { const a=(level*7+5)%49; let b=(a+23)%49; if(b===a)b=(b+1)%49; return [a,b]; }),
     [guardianHp, setGuardianHp] = useState(level % 10 === 0 || level >= 101 ? 1500 + level * 8 : 0),
     [vaultProgress, setVaultProgress] = useState(0),
+    [vaultCell] = useState((level * 11 + 8) % 49),
+    [runeCell, setRuneCell] = useState((level * 13 + 2) % 49),
     [vaultOpened, setVaultOpened] = useState(false),
     [mineProgress, setMineProgress] = useState(0),
     [mineStage, setMineStage] = useState(0),
@@ -286,10 +288,12 @@ export default function Round({
         total += 220;
         fx("منجم الجواهر: اكتملت مرحلة التعدين! +٢٢٠ ⛏️");
       } else setMineProgress(nextMine);
-      if (combo >= 2) {
+      if (combo >= 2 && hits.includes(runeCell)) {
+        setRuneCell((runeCell + 17) % 49);
         setRuneCount(current => {
           const next = current + 1;
           if (next >= 3) { setRuneBoostUntil(Date.now() + 10000); fx("اكتملت رموز المملكة! مضاعف نقاط لمدة ١٠ ثوانٍ ✨"); return 0; }
+          fx("جمعت رمزًا من رموز المملكة! ᚱ");
           return next;
         });
       }
@@ -546,8 +550,8 @@ export default function Round({
                 {cursedCells.includes(i) && <span className="mechanic-cell-mark curse-mark" title="جوهرة ملعونة">☠</span>}
                 {iceCells.includes(i) && <span className="mechanic-cell-mark ice-mark" title="جوهرة محبوسة بالجليد">❄</span>}
                 {portalCells.includes(i) && <span className="mechanic-cell-mark portal-mark" title="بوابة ناقلة">🌀</span>}
-                {i === (level * 11 + 8) % 49 && !vaultOpened && <span className="mechanic-cell-mark vault-mark" title="صندوق سري">🔒</span>}
-                {i === (level * 13 + 2) % 49 && !legendaryReady && <span className="mechanic-cell-mark rune-mark" title="رمز المملكة">ᚱ</span>}
+                {i === vaultCell && !vaultOpened && <span className="mechanic-cell-mark vault-mark" title="صندوق سري">🔒</span>}
+                {i === runeCell && <span className="mechanic-cell-mark rune-mark" title="رمز المملكة">ᚱ</span>}
                 {legendaryReady && board[i] === legendaryColor && <span className="mechanic-cell-mark legendary-mark" title="الجوهرة الأسطورية">✦</span>}
               </div>
             </button>
