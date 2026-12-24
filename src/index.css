@@ -1818,3 +1818,30 @@ select {
 .vip-purchase-celebration p{max-width:360px;color:#f1e6ff;line-height:1.8}
 .vip-purchase-celebration .action{min-width:min(86vw,320px);margin:2px}
 .vip-purchase-celebration .plain{color:#eee1ff}
+
+
+/* High-contrast selected-level photo backgrounds and readable home controls */
+.world:after{
+  background:linear-gradient(180deg,#07051dcc 0%,#09051d88 34%,#09051d66 62%,#07051dcc 100%);
+  pointer-events:none;
+}
+.home .action,.home .orb,.home .shortcut,.home .tools button{
+  color:#fff!important;
+  text-shadow:0 2px 5px #000,0 0 10px #000b;
+  border:1px solid #fff9!important;
+  background-color:#160d32dd!important;
+  box-shadow:0 5px 18px #0009,inset 0 1px 0 #ffffff33!important;
+  opacity:1!important;
+  filter:none!important;
+}
+.home .action{font-weight:1000;backdrop-filter:blur(8px)}
+.home header,.home main,.home footer,.home .screen{position:relative;z-index:1}
+.shop-quantity-box{display:flex;flex-direction:column;gap:9px;margin:16px auto;padding:14px;width:min(100%,360px);border:1px solid #ffffff55;border-radius:18px;background:linear-gradient(145deg,#241044ee,#100923ee);box-shadow:0 8px 24px #0006;text-align:right}
+.shop-quantity-box>label{font-weight:900;color:#ffe7a5}
+.shop-quantity-controls{display:grid;grid-template-columns:48px minmax(80px,1fr) 48px;gap:8px;align-items:center}
+.shop-quantity-controls button{height:46px;border:1px solid #ffe5a5;border-radius:12px;background:linear-gradient(145deg,#8054bd,#3a1c68);color:white;font-size:25px;font-weight:1000}
+.shop-quantity-controls input{width:100%;height:46px;min-width:0;border:1px solid #ffe5a5;border-radius:12px;background:#fff;color:#241044;text-align:center;font-size:20px;font-weight:1000}
+.shop-quantity-summary{display:flex;justify-content:space-between;gap:10px;color:#eee5ff;font-size:13px}
+.shop-quantity-summary.total{padding-top:9px;border-top:1px solid #ffffff44;color:#ffe7a5;font-size:16px;font-weight:1000}
+.shop-quantity-box>small{color:#cfc0e8;font-size:11px}
+@media(max-width:420px){.shop-quantity-box{padding:11px}.shop-quantity-controls{grid-template-columns:42px minmax(70px,1fr) 42px}}
