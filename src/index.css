@@ -2182,3 +2182,5 @@ header .balance.balance-premium{height:2.55em;min-width:8.1em;padding:0 1.85em 0
   .friends-hero-banner{gap:8px;padding:11px}
   .friends-hero-icon{width:40px;height:40px;flex-basis:40px}
 }
+
+.friends-profile-actions .remove-friend-button{background:linear-gradient(145deg,#ffb8c2,#df536c);border-color:#ffd0d8;color:#5d1731}
