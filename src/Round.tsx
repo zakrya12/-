@@ -1,3 +1,4 @@
+import "./KingdomMechanics.css";
 import { useState, useRef, useEffect } from "react";
 import {
   Pause,
