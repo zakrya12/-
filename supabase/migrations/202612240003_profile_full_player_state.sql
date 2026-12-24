@@ -1,0 +1,1 @@
+alter table public.player_profile_settings add column if not exists player_state jsonb not null default '{}'::jsonb;

@@ -57,7 +57,7 @@ const categoryPrefixes = [
   "السماوي", "الشمسي", "الظلي", "الرعدي", "البلوري", "النينجا", "العاصف", "التنين",
 ] as const;
 const baseNames = ["صاروخ", "قنبلة", "وقت إضافي", "تخطي المستوى", "البرق", "قلب الزمن", "مطر الماس", "وهج الياقوت", "عاصفة النجوم", "القوة البنفسجية", "نبض الحب", "الصاروخ المزدوج", "الانفجار الكبير", "الكنز الملكي", "المعجزة"] as const;
-export const powers = modes.flatMap(([mode], tier) =>
+export const powers = modes.flatMap((_, tier) =>
   base.map(([, baseDesc, , cost], id) => [
     tier ? baseNames[id] + " " + categoryPrefixes[tier] : baseNames[id],
     baseDesc + " • " + categoryEffects[tier],
@@ -241,6 +241,8 @@ export const initial = {
   face: "/a0.webp",
   coins: 0,
   totalScore: 0,
+  gamesPlayed: 0,
+  winStreak: 0,
   level: 1,
   won: [] as number[],
   sound: true,
