@@ -422,7 +422,7 @@ export default function Round({
       {(paused || result) && (
         <div className="veil">
           {result === "win" && (p.effects || hasFeature("victoryEffects")) && (
-            <div className={`victory-cinema victory-${worldMoods[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]} ${level >= 101 ? "victory-legendary" : ""}`} aria-hidden="true">
+            <div className={`victory-cinema victory-${worldMoods[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]} ${level >= 101 ? "victory-legendary" : ""}`} style={{ "--victory-hue": `${(level * 47) % 360}deg` } as React.CSSProperties} aria-hidden="true">
               <div className="victory-light" />
               <div className="victory-rune">{worldCrests[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]}</div>
               <div className="victory-orbit victory-orbit-one" />
