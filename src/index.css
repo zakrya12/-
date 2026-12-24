@@ -2083,3 +2083,102 @@ select {
 .announcement-card p{font-size:13px;line-height:1.95;color:#f2eaff;white-space:pre-line}
 .announcement-action{display:inline-flex;align-items:center;margin-top:12px;padding:7px 12px;border:1px solid #e5c37a88;border-radius:99px;background:#ffffff12;color:#ffe8a0;font-size:11px;font-weight:900}
 .notification-toolbar{background:linear-gradient(120deg,#24113f,#4a2b68);border-color:#d5b27a66;color:#fff0ac}
+
+/* Premium jewel balance and social player discovery */
+header .balance.balance-premium{height:2.55em;min-width:8.1em;padding:0 1.85em 0 2.15em;gap:0;border-radius:18px;border-width:2px;background:radial-gradient(ellipse at 18% 0%,#9b75dd55,transparent 48%),linear-gradient(145deg,#342064,#170c39 82%);box-shadow:0 0 0 1px #29114f,0 4px 0 #180a34,0 0 18px #ffdb7355,inset 0 1px 0 #fff7,inset 0 -4px 8px #09051d88;text-shadow:none}
+.balance-premium .icon{width:2.65em;left:-.55em;filter:drop-shadow(0 0 8px #ffe77a) drop-shadow(0 3px 2px #6b2c25);animation:balanceGemFloat 3s ease-in-out infinite}
+.balance-copy{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.03;min-width:0}
+.balance-copy small{font-size:.43em;letter-spacing:.02em;color:#d9c9ff;text-shadow:0 1px 2px #09051d}
+.balance-copy .balance-amount{max-width:7.4em;font-size:.86em;font-weight:1000;color:#fff0a3;letter-spacing:.015em;text-shadow:0 0 8px #ffd85a99,0 2px 1px #12052f}
+.balance-premium b{right:-.22em;width:1.58em;height:1.58em;background:linear-gradient(145deg,#c9ff76,#21b846);border:2px solid #fff4a1;box-shadow:0 2px 0 #12652b,0 0 12px #9dff6c88}
+@keyframes balanceGemFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-2px) rotate(4deg)}}
+.friends-hub{display:flex;flex-direction:column;gap:15px;text-align:right}
+.friends-hero-banner,.friends-search-card,.friends-public-profile,.friends-list-card,.friends-invite-card{border:1px solid #d9bdff55;border-radius:20px;background:linear-gradient(145deg,#351b68f5,#180c39f7);box-shadow:0 10px 26px #08001655,inset 0 1px 0 #fff2;overflow:hidden}
+.friends-hero-banner{display:flex;align-items:center;gap:12px;padding:15px;background:radial-gradient(circle at 8% 0%,#f9d87b25,transparent 34%),linear-gradient(120deg,#3c1c75,#1a0b3d)}
+.friends-hero-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:1px solid #ffe59a99;border-radius:15px;background:linear-gradient(145deg,#ffe58f,#bd7a29);color:#4c2470;box-shadow:0 0 18px #ffd66b55}
+.friends-hero-banner>div:nth-child(2){flex:1;min-width:0}
+.friends-hero-banner>div:nth-child(2)>span,.friends-profile-kicker{font-size:10px;color:#f7d88b;font-weight:900}
+.friends-hero-banner h3{margin:1px 0 3px;font-size:clamp(15px,2.2vh,20px)}
+.friends-hero-banner p{margin:0;color:#e1d4fa;font-size:11px;line-height:1.7}
+.friends-hero-banner>strong{min-width:42px;text-align:center;color:#fff0a2;font-size:20px}
+.friends-hero-banner>strong small{display:block;color:#d4c1f2;font-size:9px}
+.friends-search-card{padding:15px}
+.friends-section-title,.friends-list-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.friends-title-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:12px;background:#8c5ad744;color:#ffe58c;font-size:27px}
+.friends-section-title b,.friends-list-heading b{display:block;color:#fff0b0;font-size:15px}
+.friends-section-title small,.friends-list-heading small{display:block;color:#d1c0eb;font-size:10px}
+.friends-search-row{display:flex;gap:8px;align-items:stretch}
+.friends-search-row input{flex:1;min-width:0;height:46px;margin:0;padding:0 13px;border:1px solid #b99be9;border-radius:13px;background:#120a2b;color:#fff;font:700 14px Changa,Arial;outline:none;user-select:text;text-align:left}
+.friends-search-row input:focus{border-color:#ffe28b;box-shadow:0 0 0 3px #ffe28b22}
+.friends-search-row button,.friends-result-actions button,.friends-profile-actions button,.friends-invite-card button{border:1px solid #fff0a2;border-radius:13px;padding:0 15px;background:linear-gradient(145deg,#ffdc79,#d58b2d);color:#4b2467;font-weight:1000;white-space:nowrap}
+.friends-search-row button:disabled{opacity:.55}
+.friends-search-hint{display:block;margin-top:8px;color:#c8b5e7;font-size:10px}
+.friends-inline-message{margin-top:10px;padding:10px;border:1px solid #ffb4bf55;border-radius:12px;background:#8b24452b;color:#ffd0d8;font-size:12px}
+.friends-result-card{margin-top:13px;padding:13px;border:1px solid #f4d68b77;border-radius:17px;background:radial-gradient(circle at 95% 0%,#ffd66b1c,transparent 35%),#120a2d}
+.friends-result-main{display:flex;align-items:center;gap:11px}
+.friends-result-main>img{width:58px;height:58px;object-fit:cover;border:2px solid #ffe28b;border-radius:18px;box-shadow:0 0 0 3px #9c62e344,0 0 18px #ffd66b33}
+.friends-result-main>div{display:flex;flex-direction:column;min-width:0;flex:1}
+.friends-result-main b{font-size:16px;color:#fff0b0}
+.friends-result-main small{font-size:10px;color:#d6c2f5}
+.friends-result-main span{font-size:10px;color:#bff5a3}
+.friends-result-main>i{color:#ffe28b;font-style:normal;font-size:23px}
+.friends-result-stats,.friends-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.friends-result-stats>span,.friends-profile-stats>div{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 4px;border:1px solid #c9a5fa33;border-radius:12px;background:#ffffff0a}
+.friends-result-stats b{color:#ffe58e;font-size:15px}
+.friends-result-stats small,.friends-profile-stats small{color:#cdbbe9;font-size:9px}
+.friends-result-actions{display:flex;gap:8px;margin-top:12px}
+.friends-result-actions button{min-height:39px;flex:1;font-size:11px}
+.friends-result-actions .add-friend-button,.friends-profile-actions .add-friend-button{background:linear-gradient(145deg,#a9f078,#3cb96c);border-color:#d9ffad;color:#16462d}
+.friends-result-actions .is-added,.friends-profile-actions .is-added{background:#ffffff12;border-color:#9be2a2;color:#b9f5c2}
+.friends-public-profile{border-color:#f1d68a88;background:linear-gradient(145deg,#27134f,#110927)}
+.friends-profile-cover{height:76px;display:flex;align-items:center;justify-content:center;position:relative;background:radial-gradient(ellipse at center,#a978e866,transparent 70%),linear-gradient(100deg,#24104c,#56318b,#25104d);color:#ffe89b;font-size:22px}
+.friends-profile-cover button{position:absolute;left:10px;top:10px;width:29px;height:29px;border:1px solid #fff7;border-radius:50%;background:#120927aa;color:white;font-size:20px}
+.friends-profile-identity{display:flex;align-items:center;gap:11px;padding:0 14px;margin-top:-23px;position:relative}
+.friends-profile-avatar{width:70px;height:70px;flex:0 0 70px;display:grid;place-items:center;border:3px solid #ffe08a;border-radius:22px;background:#1a0b39;box-shadow:0 0 0 3px #6d48a7,0 0 20px #ffe08a55}
+.friends-profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:18px}
+.friends-profile-identity>div:nth-child(2){flex:1;min-width:0;padding-top:25px}
+.friends-profile-identity h3{margin:0;color:#fff0a9;font-size:20px}
+.friends-profile-identity small{display:block;color:#d4c3ee;font-size:10px}
+.friends-profile-crown{color:#ffdc80;font-size:27px}
+.friends-profile-level{padding:15px 15px 5px}
+.friends-profile-level>div:first-child{display:flex;justify-content:space-between;gap:10px;color:#fff0aa;font-size:11px}
+.friends-profile-level>div:first-child span{color:#cbbbe7}
+.friends-profile-progress{height:9px;margin-top:8px;overflow:hidden;border-radius:99px;background:#09051d;border:1px solid #ffffff22}
+.friends-profile-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7ce7a1,#ffe27d,#ffb64e);box-shadow:0 0 12px #ffe27d88}
+.friends-profile-stats{grid-template-columns:repeat(4,minmax(0,1fr));padding:8px 13px 13px}
+.friends-profile-stats>div{min-width:0}
+.friends-profile-stats>div>span{font-size:17px}
+.friends-profile-stats b{max-width:100%;overflow:hidden;text-overflow:ellipsis;color:#fff0a4;font-size:13px}
+.friends-profile-actions{padding:0 14px 14px}
+.friends-profile-actions button{width:100%;min-height:43px}
+.friends-list-card{padding:14px}
+.friends-list-heading{justify-content:space-between}
+.friends-list-heading button{border:1px solid #caa7f4;border-radius:10px;padding:5px 10px;background:#ffffff10;color:#f4e9ff;font-size:10px}
+.friends-list-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 4px;border:0;border-top:1px solid #ffffff18;background:transparent;color:white;text-align:right}
+.friends-list-item img{width:43px;height:43px;object-fit:cover;border:2px solid #f9df93;border-radius:14px}
+.friends-list-item>span{display:flex;flex:1;min-width:0;flex-direction:column}
+.friends-list-item b{font-size:12px;color:#fff0a7}
+.friends-list-item small{font-size:9px;color:#cab8e8}
+.friends-list-item strong{font-size:10px;color:#c7f6a5;white-space:nowrap}
+.friends-list-item>i{font-style:normal;color:#ffe28c;font-size:20px}
+.friends-empty-state{display:flex;flex-direction:column;align-items:center;gap:5px;padding:22px 10px;color:#dfd1f4;text-align:center}
+.friends-empty-state>span{font-size:30px}
+.friends-empty-state b{color:#fff0a7}
+.friends-empty-state small{font-size:10px;color:#cbbbe5}
+.friends-invite-card{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:13px}
+.friends-invite-card>div{flex:1;min-width:130px}
+.friends-invite-card b,.friends-invite-card small{display:block}
+.friends-invite-card b{font-size:12px;color:#fff0aa}
+.friends-invite-card small{font-size:10px;color:#d1c0eb}
+.friends-invite-card button{min-height:34px;font-size:10px}
+.friends-invite-card .friends-copy-link{background:#ffffff10;color:#f8eaff;border-color:#b99bdf}
+@media(max-width:620px){
+  header .balance.balance-premium{min-width:6.35em;height:2.35em;padding-inline:1.65em 1.4em}
+  .balance-premium .icon{width:2.25em;left:-.48em}
+  .balance-copy small{font-size:.38em}
+  .balance-copy .balance-amount{font-size:.78em;max-width:6.1em}
+  .friends-profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .friends-result-actions{flex-direction:column}
+  .friends-hero-banner{gap:8px;padding:11px}
+  .friends-hero-icon{width:40px;height:40px;flex-basis:40px}
+}
