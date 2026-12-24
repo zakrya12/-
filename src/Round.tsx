@@ -444,7 +444,7 @@ export default function Round({
               />
             ))}
           <section className={`panel pop compact ${result === "win" ? "victory-panel" : ""}`}>
-            {result === "win" ? <span className="victory-panel-crest">{worldCrests[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]}</span> : <Icon id={paused ? 15 : result === "loss" ? 7 : 14} />
+            {result === "win" ? <span className="victory-panel-crest">{worldCrests[level >= 101 ? level - 91 : Math.floor((level - 1) / 10)]}</span> : <Icon id={paused ? 15 : result === "loss" ? 7 : 14} />}
             <h2>
               {paused
                 ? "استراحة"
