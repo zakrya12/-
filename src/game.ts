@@ -156,12 +156,14 @@ export function sound(kind = "click", variant = 1) {
     ];
     const paletteIndex = Math.max(0, variant >= 101 ? variant - 91 : Math.floor((Math.max(1, variant) - 1) / 10));
     const palette = palettes[paletteIndex % palettes.length];
-    const notes = win ? [palette[0],palette[1],palette[2],palette[3],palette[2],palette[3],palette[4]]
+    const pitchShift = win ? (Math.max(1, variant) % 12) * 17 : 0;
+    const order = variant % 3 === 0 ? [0,2,1,3,2,4,3] : variant % 3 === 1 ? [0,1,3,2,4,3,4] : [1,0,2,4,3,2,4];
+    const notes = win ? order.map(i => palette[i] + pitchShift)
       : power ? [262 + (variant % 7) * 24,392 + (variant % 5) * 31,523 + (variant % 9) * 22,784 + (variant % 6) * 28,1047 + (variant % 8) * 25]
       : kind === "match" ? [660,880,1100] : [550];
     notes.forEach((hz, i) => {
       const o = c.createOscillator(), g = c.createGain();
-      const t = c.currentTime + i * (win ? 0.17 : power ? 0.085 : 0.065);
+      const t = c.currentTime + i * (win ? 0.14 + (variant % 4) * 0.012 : power ? 0.085 : 0.065);
       o.frequency.setValueAtTime(hz, t);
       o.type = win ? (variant >= 101 ? "triangle" : "sine") : power ? "triangle" : "sine";
       o.connect(g); g.connect(c.destination);
