@@ -241,6 +241,8 @@ export const initial = {
   face: "/a0.webp",
   coins: 0,
   totalScore: 0,
+  gamesPlayed: 0,
+  winStreak: 0,
   level: 1,
   won: [] as number[],
   sound: true,
