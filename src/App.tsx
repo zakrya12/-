@@ -124,6 +124,8 @@ export default function App() {
     [wheelRotation, setWheelRotation] = useState(0),
     [wheelDone, setWheelDone] = useState(() => localStorage.getItem("kingdom_wheel_claimed") === today()),
     [ownedThemes, setOwnedThemes] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_owned_themes") || "[0]"); } catch { return [0]; } }),
+    [purchasedLevels, setPurchasedLevels] = useState<number[]>(() => { try { const a=JSON.parse(localStorage.getItem("kingdom_purchased_levels")||"[]"); return Array.isArray(a)?a.filter((n:number)=>Number.isInteger(n)&&n>=1&&n<=103):[]; } catch { return []; } }),
+    [selectedLevelPurchase, setSelectedLevelPurchase] = useState(0),
     [weeklyData, setWeeklyData] = useState(() => { const now=new Date(); const monday=new Date(now); monday.setHours(0,0,0,0); monday.setDate(now.getDate()-((now.getDay()+6)%7)); const week=monday.toISOString().slice(0,10); try { const saved=JSON.parse(localStorage.getItem("kingdom_weekly")||"null"); return saved?.week===week?saved:{week,startWins:p.won.length,claimed:false}; } catch { return {week,startWins:p.won.length,claimed:false}; } });
   const [customLook, setCustomLook] = useState<{image:string;expiresAt:number} | null>(() => {
     try {
@@ -150,6 +152,7 @@ export default function App() {
   }, [p]);
   useEffect(() => () => { if (wheelTimer.current !== null) window.clearTimeout(wheelTimer.current); }, []);
   useEffect(() => { localStorage.setItem("kingdom_owned_themes", JSON.stringify(ownedThemes)); }, [ownedThemes]);
+  useEffect(() => { localStorage.setItem("kingdom_purchased_levels", JSON.stringify(purchasedLevels)); }, [purchasedLevels]);
   useEffect(() => { if(customLook && customLook.expiresAt>Date.now()) localStorage.setItem("kingdom_custom_look",JSON.stringify(customLook)); else localStorage.removeItem("kingdom_custom_look"); }, [customLook]);
   useEffect(() => { if(!customLook)return; const delay=Math.max(0,customLook.expiresAt-Date.now()); const timer=window.setTimeout(()=>{setCustomLook(null);toast("انتهت مدة المظهر المخصص وعاد مظهرك السابق");},delay); return ()=>window.clearTimeout(timer); },[customLook]);
   useEffect(() => { localStorage.setItem("kingdom_login_streak", JSON.stringify(loginStreak)); }, [loginStreak]);
@@ -275,6 +278,7 @@ export default function App() {
     if(!gameSettings.game_open){toast(gameSettings.maintenance_message||"اللعبة متوقفة للصيانة");return;}
     const worldNo=Math.floor((n-1)/10)+1;
     if(!gameSettings.levels_open||n>gameSettings.max_unlocked_level||gameSettings.locked_levels.includes(n)){toast("هذا المستوى مغلق من الإدارة");return;}
+    if(n>p.level&&!purchasedLevels.includes(n)){toast("هذا المستوى مقفل. افتحه من قسم شراء المستويات في المتجر");return;}
     if((!gameSettings.worlds_open||gameSettings.locked_worlds.includes(worldNo))&&!hasFeature("unlockAllWorlds",n)){toast("هذا العالم مغلق حاليًا");return;}
     if (!p.name && !ready) {
       menu("profile");
@@ -428,6 +432,18 @@ export default function App() {
     img.onerror=()=>{URL.revokeObjectURL(url);toast("تعذر قراءة الصورة");};img.src=url;
   }
   const themePrice=(id:number)=>id===0?0:id<10?id*12:250+(id-10)*35;
+  const levelPrice=(n:number)=>200+n*35;
+  function purchaseLevel(n:number) {
+    if(purchasedLevels.includes(n)) { start(n); return; }
+    if(n<=p.level) return toast("هذا المستوى مفتوح لك بالفعل ضمن تقدمك");
+    const price=levelPrice(n);
+    if(p.coins<price) return toast("رصيدك غير كافٍ لشراء هذا المستوى");
+    setPurchasedLevels(old=>old.includes(n)?old:[...old,n]);
+    change({coins:Math.max(0,p.coins-price)});
+    setSelectedLevelPurchase(0);
+    if(p.sound) sound("win",n);
+    toast("💎 تم شراء المستوى "+n+" وفتح بوابته السينمائية!");
+  }
   const themeGrid=(shop:boolean)=><div className="theme-grid">{themes.map(t=><button key={t.id} className={`theme-choice ${p.theme===t.id?"selected-theme":""} ${t.animated?"theme-animated":""}`} style={{background:`linear-gradient(145deg,${t.colors[0]},${t.colors[1]})`}} onClick={()=>shop?buyTheme(t.id,themePrice(t.id)):ownedThemes.includes(t.id)||t.id===0?(change({theme:t.id}),toast("تم تطبيق المظهر")):toast("اشترِ هذا المظهر أولًا من متجر المظاهر")}><span>✦</span><b>{t.name}</b><small>{ownedThemes.includes(t.id)||t.id===0?"مملوك":`${themePrice(t.id).toLocaleString("ar-SA")} عملة`}</small>{p.theme===t.id&&<Check/>}</button>)}</div>;
   function purchase() {
     const n = 1,
@@ -461,7 +477,7 @@ export default function App() {
       <div className="shophead">
         <Coin>{p.coins}</Coin>
         <div className="tabs">
-          {["المنتجات", "كود شحن العملات", "كود المميزات", "واتساب"].map((s, i) => (
+          {["المنتجات", "كود شحن العملات", "كود المميزات", "واتساب", "شراء المستويات"].map((s, i) => (
             <button
               key={s}
               className={tab === i ? "on" : ""}
@@ -525,6 +541,13 @@ export default function App() {
             </button>
           </div>
         )
+      ) : tab === 4 ? (
+        <section className="level-vault">
+          <div className="level-vault-hero"><div className="level-vault-crown">👑</div><span className="level-vault-kicker">بوابات النخبة • تجربة VIP</span><h3>اختر مستواك… وافتح عالمًا خاصًا</h3><p>اشترِ أي مستوى منفردًا. يظل كل مستوى آخر مغلقًا حتى تفتحه بشرائه أو تصل إليه بتقدمك الطبيعي.</p><div className="level-vault-stats"><span>💎 {purchasedLevels.length} مستوى مملوك</span><span>رصيدك <b>{p.coins.toLocaleString("ar-SA")}</b></span></div></div>
+          <div className="level-vault-worlds">{worlds.map((world,i)=><span key={world}>{["💚","💎","💗","❤️","🌟","👑","🔮","🌙","✨","🏰"][i]} {world}</span>)}<span>🌌 بوابات الأساطير</span></div>
+          <div className="level-vault-grid">{range(103).map(i=>{const n=i+1,owned=purchasedLevels.includes(n),progressed=n<=p.level,wi=n>=101?10+n-101:Math.floor(i/10),crest=["💚","💎","💗","❤️","🌟","👑","🔮","🌙","✨","🏰","🌌","🐉","👑"][wi]||"💎";return <button type="button" key={n} className={`level-vault-card ${owned?"is-owned":""} ${progressed?"is-progressed":""} ${selectedLevelPurchase===n?"is-selected":""}`} style={{"--vault-hue":(n*47)%360+"deg"} as React.CSSProperties} onClick={()=>setSelectedLevelPurchase(n)}><span className="level-vault-art">{crest}</span><b>{n.toLocaleString("ar-SA")}</b><small>{owned?"مملوك VIP":progressed?"مفتوح بتقدمك":"بوابة مغلقة"}</small><i>{owned?"✓":progressed?"★":"🔒"}</i></button>})}</div>
+          {selectedLevelPurchase>0&&(()=>{const n=selectedLevelPurchase,owned=purchasedLevels.includes(n),progressed=n<=p.level,price=levelPrice(n),wi=n>=101?10+n-101:Math.floor((n-1)/10),crest=["💚","💎","💗","❤️","🌟","👑","🔮","🌙","✨","🏰","🌌","🐉","👑"][wi]||"💎";return <div className="level-vault-detail" key={n}><div className="level-vault-detail-art" style={{"--vault-hue":(n*47)%360+"deg"} as React.CSSProperties}>{crest}<span>✦ ✧ ✦</span></div><div><small>بوابة النخبة المختارة</small><h3>المستوى {n}</h3><p>{owned?"هذا المستوى مملوك لك. استمتع بمشهد الدخول والفوز الخاص.":progressed?"هذا المستوى مفتوح ضمن تقدمك الحالي.":"شراء مستقل • لا يفتح أي مستوى آخر."}</p></div>{owned?<button className="action green" onClick={()=>start(n)}>دخول المشهد السينمائي <Play/></button>:progressed?<button className="action violet" onClick={()=>start(n)}>العب المستوى <Play/></button>:<button className="action green level-vault-buy" onClick={()=>purchaseLevel(n)} disabled={p.coins<price}>شراء المستوى <Coin>{price.toLocaleString("ar-SA")}</Coin></button>}</div>})()}
+        </section>
       ) : tab === 1 || tab === 2 ? (
         <>
           <p>{tab===1?"أدخل كود شحن العملات الذي حصلت عليه من الإدارة":"أدخل كود تفعيل المميزات الذي حصلت عليه من الإدارة"}</p>
@@ -647,8 +670,8 @@ export default function App() {
             )}
             <button
               style={{ marginInlineStart: `${Math.sin(i * 1.05) * 48}%` }}
-              disabled={i >= p.level}
-              className={`${i + 1 === p.level ? "current" : ""} ${p.won.includes(i + 1) ? "won" : ""}`}
+              disabled={i >= p.level && !purchasedLevels.includes(i+1)}
+              className={`${i + 1 === p.level ? "current" : ""} ${p.won.includes(i + 1) ? "won" : ""} ${purchasedLevels.includes(i+1) ? "purchased-node" : ""}`}
               onClick={() => start(i + 1)}
             >
               {i + 1}
@@ -666,7 +689,7 @@ export default function App() {
           { level: 102, icon: "🐉", title: "عرين التنين", subtitle: "تحدّي اللهب الأزرق", cls: "dragon" },
           { level: 103, icon: "👑", title: "تاج الخلود", subtitle: "الاختبار الملكي الأخير", cls: "crown" },
         ].map(item => (
-          <button key={item.level} className={`special-map-node ${item.cls} ${p.level === item.level ? "current" : ""} ${p.won.includes(item.level) ? "won" : ""}`} disabled={p.level < item.level || item.level > gameSettings.max_unlocked_level} onClick={() => start(item.level)}>
+          <button key={item.level} className={`special-map-node ${item.cls} ${p.level === item.level ? "current" : ""} ${p.won.includes(item.level) ? "won" : ""}`} disabled={(p.level < item.level && !purchasedLevels.includes(item.level)) || item.level > gameSettings.max_unlocked_level} onClick={() => start(item.level)}>
             <span className="special-map-icon">{item.icon}</span><b>{item.title}</b><small>{item.subtitle}</small><em>المستوى {item.level}</em>
           </button>
         ))}
@@ -1104,6 +1127,8 @@ export default function App() {
           exit={() => levelTo(0)}
           shop={() => menu("shop")}
           covered={!!page}
+          premiumLevel={purchasedLevels.includes(level)}
+          returnLevel={p.level}
         />
       )}
       {showIntro && !level && (
