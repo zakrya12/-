@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import "./ProfileStudio.css";
 import { Award, BadgeCheck, Crown, Gem, LockKeyhole, LogIn, LogOut, Share2, Trophy, UserRound } from "lucide-react";
 import type { Player } from "./game";
-import { cloudRequest, consumeAuthRedirect, currentSession, resetPassword, signIn, signInGoogle, signOut, signUp, updatePassword, type CloudSession } from "./profileCloud";
+import { cloudRequest, consumeAuthRedirect, currentSession, resetPassword, signIn, signOut, signUp, sendPhoneCode, verifyPhoneCode, updatePassword, type CloudSession } from "./profileCloud";
 
 type Category = "frame" | "background" | "name_frame" | "player_id" | "name_style";
 type Cosmetic = { key: string; category: Category; name: string; price: number; hue: number; animated: boolean; sample: string; rarity: string; value?: string };
@@ -25,7 +25,11 @@ function friendlyError(error: unknown) { return error instanceof Error ? error.m
 export default function ProfileStudio({ player, playerId, onChange, toast }: { player: Player; playerId: string; onChange: (patch: Partial<Player>) => void; toast: (message: string) => void }) {
   const [session,setSession] = useState<CloudSession|null>(()=>currentSession());
   const [authMode,setAuthMode] = useState<"login"|"signup">("login");
+  const [authMethod,setAuthMethod] = useState<"email"|"phone">("email");
   const [email,setEmail] = useState("");
+  const [phone,setPhone] = useState("");
+  const [phoneCode,setPhoneCode] = useState("");
+  const [phoneCodeSent,setPhoneCodeSent] = useState(false);
   const [password,setPassword] = useState("");
   const [busy,setBusy] = useState(false);
   const [authMessage,setAuthMessage] = useState("");
@@ -109,6 +113,22 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
     } catch(e){setAuthMessage(friendlyError(e));}
     finally{setBusy(false);}
   }
+  async function requestPhoneCode() {
+    const normalized = phone.replace(/[\\s()-]/g, "");
+    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) { setAuthMessage("أدخل رقم الهاتف مع مفتاح الدولة، مثال: +9665XXXXXXXX."); return; }
+    setBusy(true); setAuthMessage("");
+    try { await sendPhoneCode(normalized); setPhone(normalized); setPhoneCodeSent(true); setAuthMessage("أرسلنا رمز التحقق إذا كان مزوّد الرسائل مفعّلًا. أدخل الرمز الذي وصلك."); }
+    catch(e) { setAuthMessage(friendlyError(e)); }
+    finally { setBusy(false); }
+  }
+  async function confirmPhoneCode() {
+    const normalized = phone.replace(/[\\s()-]/g, "");
+    if (!/^\\d{6}$/.test(phoneCode.trim())) { setAuthMessage("أدخل رمز التحقق المكوّن من 6 أرقام."); return; }
+    setBusy(true); setAuthMessage("");
+    try { const next = await verifyPhoneCode(normalized, phoneCode.trim()); setSession(next); await loadCloud(next); setAuthMessage("تم التحقق من رقم الهاتف ومزامنة الملف الشخصي."); }
+    catch(e) { setAuthMessage(friendlyError(e)); }
+    finally { setBusy(false); }
+  }
   async function doReset(){if(!email.trim())return setAuthMessage("أدخل بريدك الإلكتروني أولًا.");setBusy(true);try{await resetPassword(email.trim());setAuthMessage("إذا كان البريد مسجلاً، سيصلك رابط استعادة كلمة المرور.");}catch(e){setAuthMessage(friendlyError(e));}finally{setBusy(false);}}
   async function saveNewPassword(){if(newPassword.length<8)return setAuthMessage("يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل.");setBusy(true);try{await updatePassword(newPassword);setRecoveryMode(false);setNewPassword("");setAuthMessage("تم تحديث كلمة المرور بنجاح.");}catch(e){setAuthMessage(friendlyError(e));}finally{setBusy(false);}}
   async function updateSettings(patch: Partial<Settings>) {
@@ -176,12 +196,23 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
         <input type="password" autoComplete="new-password" placeholder="كلمة المرور الجديدة" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/>
         <button className="action green" disabled={busy} onClick={()=>void saveNewPassword()}>{busy?"جارٍ الحفظ…":"حفظ كلمة المرور الجديدة"}</button>
       </> : <>
-        <input type="email" autoComplete="email" placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/>
-        <input type="password" autoComplete={authMode==="login"?"current-password":"new-password"} placeholder="كلمة المرور (8 أحرف على الأقل)" value={password} onChange={e=>setPassword(e.target.value)}/>
-        <button className="action green" disabled={busy} onClick={()=>void submitAuth()}>{busy?"جارٍ التنفيذ…":authMode==="login"?"دخول ومزامنة الحساب":"إنشاء الحساب"}</button>
+        <div className="profile-auth-actions">
+          <button type="button" className={authMethod==="email"?"active":""} onClick={()=>{setAuthMethod("email");setAuthMessage("");}}>البريد الإلكتروني</button>
+          <button type="button" className={authMethod==="phone"?"active":""} onClick={()=>{setAuthMethod("phone");setAuthMessage("");}}>رقم الهاتف</button>
+        </div>
+        {authMethod==="email" ? <>
+          <input type="email" autoComplete="email" placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/>
+          <input type="password" autoComplete={authMode==="login"?"current-password":"new-password"} placeholder="كلمة المرور (8 أحرف على الأقل)" value={password} onChange={e=>setPassword(e.target.value)}/>
+          <button className="action green" disabled={busy} onClick={()=>void submitAuth()}>{busy?"جارٍ التنفيذ…":authMode==="login"?"دخول ومزامنة الحساب":"إنشاء الحساب"}</button>
+          <div className="profile-auth-actions"><button type="button" onClick={()=>{setAuthMode(v=>v==="login"?"signup":"login");setAuthMessage("");}}>{authMode==="login"?"إنشاء حساب جديد":"لدي حساب بالفعل"}</button><button type="button" onClick={()=>void doReset()}>نسيت كلمة المرور؟</button></div>
+        </> : <>
+          <input type="tel" inputMode="tel" autoComplete="tel" placeholder="رقم الهاتف مع مفتاح الدولة، مثال +9665XXXXXXXX" value={phone} onChange={e=>{setPhone(e.target.value);setPhoneCodeSent(false);}}/>
+          {phoneCodeSent&&<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="رمز التحقق المكوّن من 6 أرقام" value={phoneCode} onChange={e=>setPhoneCode(e.target.value.replace(/\\D/g,"").slice(0,6))}/>}
+          <button className="action green" disabled={busy} onClick={()=>void(phoneCodeSent?confirmPhoneCode():requestPhoneCode())}>{busy?"جارٍ التنفيذ…":phoneCodeSent?"تأكيد الرمز والدخول":"إرسال رمز التحقق SMS"}</button>
+          {phoneCodeSent&&<button type="button" onClick={()=>{setPhoneCodeSent(false);setPhoneCode("");setAuthMessage("");}}>تغيير رقم الهاتف</button>}
+          <small className="profile-auth-message">ستحتاج إلى استقبال رسالة SMS. قد تُطبق رسوم من شركة الاتصالات.</small>
+        </>}
       </>}
-      {!recoveryMode&&<div className="profile-auth-actions"><button type="button" onClick={()=>{setAuthMode(v=>v==="login"?"signup":"login");setAuthMessage("");}}>{authMode==="login"?"إنشاء حساب جديد":"لدي حساب بالفعل"}</button><button type="button" onClick={()=>void doReset()}>نسيت كلمة المرور؟</button></div>}
-      {!recoveryMode&&<button className="profile-google-btn" type="button" onClick={()=>signInGoogle()}><span>G</span> المتابعة باستخدام Google</button>}
       {authMessage&&<p className="profile-auth-message">{authMessage}</p>}
     </div>}
     <div className="profile-subnav">
