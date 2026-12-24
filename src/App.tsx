@@ -127,6 +127,7 @@ export default function App() {
     [purchasedLevels, setPurchasedLevels] = useState<number[]>(() => { try { const a=JSON.parse(localStorage.getItem("kingdom_purchased_levels")||"[]"); return Array.isArray(a)?a.filter((n:number)=>Number.isInteger(n)&&n>=1&&n<=103):[]; } catch { return []; } }),
     [selectedLevelPurchase, setSelectedLevelPurchase] = useState(0),
     [purchaseCelebration, setPurchaseCelebration] = useState(0),
+    [shopQuantity, setShopQuantity] = useState(1),
     [weeklyData, setWeeklyData] = useState(() => { const now=new Date(); const monday=new Date(now); monday.setHours(0,0,0,0); monday.setDate(now.getDate()-((now.getDay()+6)%7)); const week=monday.toISOString().slice(0,10); try { const saved=JSON.parse(localStorage.getItem("kingdom_weekly")||"null"); return saved?.week===week?saved:{week,startWins:p.won.length,claimed:false}; } catch { return {week,startWins:p.won.length,claimed:false}; } });
   const [customLook, setCustomLook] = useState<{image:string;expiresAt:number} | null>(() => {
     try {
@@ -447,18 +448,20 @@ export default function App() {
   }
   const themeGrid=(shop:boolean)=><div className="theme-grid">{themes.map(t=><button key={t.id} className={`theme-choice ${p.theme===t.id?"selected-theme":""} ${t.animated?"theme-animated":""}`} style={{background:`linear-gradient(145deg,${t.colors[0]},${t.colors[1]})`}} onClick={()=>shop?buyTheme(t.id,themePrice(t.id)):ownedThemes.includes(t.id)||t.id===0?(change({theme:t.id}),toast("تم تطبيق المظهر")):toast("اشترِ هذا المظهر أولًا من متجر المظاهر")}><span>✦</span><b>{t.name}</b><small>{ownedThemes.includes(t.id)||t.id===0?"مملوك":`${themePrice(t.id).toLocaleString("ar-SA")} عملة`}</small>{p.theme===t.id&&<Check/>}</button>)}</div>;
   function purchase() {
-    const n = 1,
-      price = Math.ceil(powers[buy][3] * (hasFeature("discountShop") ? 0.5 : 1));
-    if (price > p.coins) {
-      toast("رصيدك غير كافٍ");
+    const n = Math.max(1, Math.min(999, Math.floor(Number(shopQuantity) || 1)));
+    const unitPrice = Math.ceil(powers[buy][3] * (hasFeature("discountShop") ? 0.5 : 1));
+    const totalPrice = unitPrice * n;
+    if (totalPrice > p.coins) {
+      toast(`رصيدك غير كافٍ. تحتاج ${totalPrice.toLocaleString("ar-SA")} عملة`);
       return;
     }
     change({
-      coins: p.coins - price,
+      coins: p.coins - totalPrice,
       inventory: p.inventory.map((v, i) => v + (i === buy ? n : 0)),
     });
     confirm(-1);
-    toast("أضيفت المساعدة إلى حقيبتك");
+    setShopQuantity(1);
+    toast(`تم شراء ${n.toLocaleString("ar-SA")} قطعة وإضافتها إلى حقيبتك`);
     if (p.sound) sound("power");
   }
   const tasks: [string, number, number, number][] = [
@@ -517,7 +520,7 @@ export default function App() {
               {powers.map(
                 ([title, desc, img, price], i) =>
                   Math.floor(i / 15) === pack && (
-                    <button className={`shop-power-card shop-power-${pack}`} key={i} onClick={() => confirm(i)}>
+                    <button className={`shop-power-card shop-power-${pack}`} key={i} onClick={() => { setShopQuantity(1); confirm(i); }}>
                       <div className="shop-power-art"><Icon id={img} /></div>
                       <strong>{title}</strong>
                       <small>{desc}</small>
@@ -534,8 +537,19 @@ export default function App() {
             <p>
               {powers[buy][1]} • لديك {p.inventory[buy]}
             </p>
+            <div className="shop-quantity-box">
+              <label htmlFor="shop-quantity">الكمية المطلوبة</label>
+              <div className="shop-quantity-controls">
+                <button type="button" aria-label="تقليل الكمية" onClick={() => setShopQuantity(q => Math.max(1, q - 1))}>−</button>
+                <input id="shop-quantity" type="number" min="1" max="999" step="1" inputMode="numeric" value={shopQuantity} onChange={e => setShopQuantity(Math.max(1, Math.min(999, Math.floor(Number(e.target.value) || 1))))}/>
+                <button type="button" aria-label="زيادة الكمية" onClick={() => setShopQuantity(q => Math.min(999, q + 1))}>+</button>
+              </div>
+              <div className="shop-quantity-summary"><span>سعر الحبة</span><b>{Math.ceil(powers[buy][3] * (hasFeature("discountShop") ? 0.5 : 1)).toLocaleString("ar-SA")} عملة</b></div>
+              <div className="shop-quantity-summary total"><span>الإجمالي ({shopQuantity} حبة)</span><b>{(Math.ceil(powers[buy][3] * (hasFeature("discountShop") ? 0.5 : 1)) * shopQuantity).toLocaleString("ar-SA")} عملة</b></div>
+              <small>يمكنك شراء حبة واحدة أو كمية دفعة واحدة.</small>
+            </div>
             <button className="action green" onClick={purchase}>
-              شراء <Coin>{powers[buy][3]}</Coin>
+              شراء الكمية الآن
             </button>
             <button className="plain" onClick={() => confirm(-1)}>
               رجوع للمنتجات
@@ -612,7 +626,7 @@ export default function App() {
               hidden
               type="file"
               accept="image/*"
-              onChange={(e) => picture(e.target.files?.[0])}
+              onChange={(e) => pictureTheme(e.target.files?.[0])}
             />
           </label>
         </div>
