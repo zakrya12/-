@@ -126,6 +126,7 @@ export default function App() {
     [ownedThemes, setOwnedThemes] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_owned_themes") || "[0]"); } catch { return [0]; } }),
     [purchasedLevels, setPurchasedLevels] = useState<number[]>(() => { try { const a=JSON.parse(localStorage.getItem("kingdom_purchased_levels")||"[]"); return Array.isArray(a)?a.filter((n:number)=>Number.isInteger(n)&&n>=1&&n<=103):[]; } catch { return []; } }),
     [selectedLevelPurchase, setSelectedLevelPurchase] = useState(0),
+    [purchaseCelebration, setPurchaseCelebration] = useState(0),
     [weeklyData, setWeeklyData] = useState(() => { const now=new Date(); const monday=new Date(now); monday.setHours(0,0,0,0); monday.setDate(now.getDate()-((now.getDay()+6)%7)); const week=monday.toISOString().slice(0,10); try { const saved=JSON.parse(localStorage.getItem("kingdom_weekly")||"null"); return saved?.week===week?saved:{week,startWins:p.won.length,claimed:false}; } catch { return {week,startWins:p.won.length,claimed:false}; } });
   const [customLook, setCustomLook] = useState<{image:string;expiresAt:number} | null>(() => {
     try {
@@ -442,7 +443,7 @@ export default function App() {
     change({coins:Math.max(0,p.coins-price)});
     setSelectedLevelPurchase(0);
     if(p.sound) sound("win",n);
-    toast("💎 تم شراء المستوى "+n+" وفتح بوابته السينمائية!");
+    setPurchaseCelebration(n);
   }
   const themeGrid=(shop:boolean)=><div className="theme-grid">{themes.map(t=><button key={t.id} className={`theme-choice ${p.theme===t.id?"selected-theme":""} ${t.animated?"theme-animated":""}`} style={{background:`linear-gradient(145deg,${t.colors[0]},${t.colors[1]})`}} onClick={()=>shop?buyTheme(t.id,themePrice(t.id)):ownedThemes.includes(t.id)||t.id===0?(change({theme:t.id}),toast("تم تطبيق المظهر")):toast("اشترِ هذا المظهر أولًا من متجر المظاهر")}><span>✦</span><b>{t.name}</b><small>{ownedThemes.includes(t.id)||t.id===0?"مملوك":`${themePrice(t.id).toLocaleString("ar-SA")} عملة`}</small>{p.theme===t.id&&<Check/>}</button>)}</div>;
   function purchase() {
@@ -675,7 +676,7 @@ export default function App() {
               onClick={() => start(i + 1)}
             >
               {i + 1}
-              {i >= p.level ? (
+              {purchasedLevels.includes(i+1) ? <span className="purchased-map-crown">👑</span> : i >= p.level ? (
                 <Lock />
               ) : p.won.includes(i + 1) ? (
                 <Star fill="gold" />
@@ -1131,6 +1132,7 @@ export default function App() {
           returnLevel={p.level}
         />
       )}
+      {purchaseCelebration > 0 && !level && <div className="vip-purchase-celebration" role="dialog" aria-modal="true"><div className="vip-purchase-sparkles">✦　✧　✦　✧　✦</div><div className="vip-purchase-emblem">👑</div><small>تم فتح بوابة النخبة</small><h2>المستوى {purchaseCelebration}</h2><p>أصبح هذا العالم ملكك وحدك. استعد لمشهد دخولك السينمائي.</p><button className="action green" onClick={()=>{const n=purchaseCelebration;setPurchaseCelebration(0);start(n);}}>دخول المستوى الآن <Play fill="currentColor"/></button><button className="plain" onClick={()=>setPurchaseCelebration(0)}>الدخول لاحقًا</button></div>}
       {showIntro && !level && (
         <section className="intro-screen" role="dialog" aria-modal="true" aria-label="مقدمة مملكة الجواهر">
           <div className="intro-sky" />
