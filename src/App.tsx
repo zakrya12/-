@@ -46,7 +46,7 @@ async function kingdomApi(payload:Record<string,unknown>,adminKey=""){const resp
 type Announcement = { id: string; title: string; message: string; category?: string; date?: string; level?: number; world?: string; target?: "maps" | "shop" | "level-shop" | "player-profile"; whatsappUrl?: string; };
 type PublicPlayerProfile = { display_id:string; display_name:string; avatar_url?:string|null; best_level:number; total_score:number; wins:number; games_played:number; active_frame_key?:string|null; active_background_key?:string|null; active_name_frame_key?:string|null; };
 const titles: Record<string, string> = {
-  notifications: "إشعارات المملكة",
+  notifications: "مركز إشعارات المملكة",
   profile: "ملف اللاعب",
   shop: "متجر المملكة",
   maps: "خريطة المستويات",
@@ -124,6 +124,7 @@ export default function App() {
     [announcements, setAnnouncements] = useState<Announcement[]>([]),
     [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_read_announcements") || "[]"); } catch { return []; } }),
     [deletedAnnouncementIds, setDeletedAnnouncementIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("kingdom_deleted_announcements") || "[]"); } catch { return []; } }),
+    [notificationFilter, setNotificationFilter] = useState<"all"|"unread">("all"),
     [notificationPrefs, setNotificationPrefs] = useState<{enabled:boolean;sound:boolean}>(() => { try { const saved=localStorage.getItem("kingdom_notification_prefs"); return saved ? JSON.parse(saved) : {enabled:false,sound:true}; } catch { return {enabled:false,sound:true}; } }),
     [showNotificationSetup, setShowNotificationSetup] = useState(() => localStorage.getItem("kingdom_notification_prefs") === null),
     [clockNow, setClockNow] = useState(Date.now()),
@@ -640,20 +641,37 @@ export default function App() {
   );
   const visibleAnnouncements = announcements.filter(item => !deletedAnnouncementIds.includes(item.id));
   const unreadAnnouncements = visibleAnnouncements.filter(item => !readAnnouncementIds.includes(item.id)).length;
+  const filteredAnnouncements = notificationFilter === "unread" ? visibleAnnouncements.filter(item => !readAnnouncementIds.includes(item.id)) : visibleAnnouncements;
+  function markAllAnnouncementsRead() { const ids = visibleAnnouncements.map(item => item.id); setReadAnnouncementIds(current => [...new Set([...current, ...ids])]); toast("تم تحديد جميع الإشعارات كمقروءة"); }
   const content: Record<string, ReactNode> = {
     notifications: (
-      <div className="announcement-list">
-        {visibleAnnouncements.length > 0 && <div className="notification-toolbar"><span>رسائل الإشعارات ({visibleAnnouncements.length})</span><button type="button" className="delete-all-notifications" onClick={clearAnnouncements}>حذف جميع الإشعارات</button></div>}
-        {visibleAnnouncements.length ? visibleAnnouncements.map(item => (
-          <article className={"announcement-card "+(readAnnouncementIds.includes(item.id)?"is-read":"is-unread")} key={item.id} role="button" tabIndex={0} onClick={() => openAnnouncement(item)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAnnouncement(item);}}}>
+      <div className="announcement-list notification-center">
+        <div className="notification-hero">
+          <div className="notification-hero-icon"><Bell /></div>
+          <div className="notification-hero-copy"><strong>أخبار المملكة وتحديثاتها</strong><span>تابع الإضافات والمستويات والإعلانات الرسمية في مكان واحد.</span></div>
+          <div className="notification-unread-total"><b>{unreadAnnouncements}</b><small>غير مقروء</small></div>
+        </div>
+        <div className="notification-toolbar notification-toolbar-pro">
+          <div className="notification-filters" role="group" aria-label="تصفية الإشعارات">
+            <button type="button" className={notificationFilter==="all"?"is-active":""} onClick={()=>setNotificationFilter("all")}>الكل <span>{visibleAnnouncements.length}</span></button>
+            <button type="button" className={notificationFilter==="unread"?"is-active":""} onClick={()=>setNotificationFilter("unread")}>غير المقروء <span>{unreadAnnouncements}</span></button>
+          </div>
+          <div className="notification-tools">
+            <button type="button" className="mark-read-notifications" onClick={markAllAnnouncementsRead} disabled={!unreadAnnouncements}>تحديد الكل كمقروء</button>
+            <button type="button" className="delete-all-notifications" onClick={clearAnnouncements} disabled={!visibleAnnouncements.length}>حذف الكل</button>
+          </div>
+        </div>
+        {filteredAnnouncements.length ? filteredAnnouncements.map(item => (
+          <article className={"announcement-card "+(readAnnouncementIds.includes(item.id)?"is-read":"is-unread")} key={item.id} role="button" tabIndex={0} aria-label={item.title+"، "+(readAnnouncementIds.includes(item.id)?"مقروء":"إشعار جديد")} onClick={() => openAnnouncement(item)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAnnouncement(item);}}}>
+            <div className="announcement-card-accent" aria-hidden="true"></div>
             <button type="button" className="delete-notification" aria-label={`حذف إشعار ${item.title}`} title="حذف الإشعار" onClick={e=>{e.stopPropagation();deleteAnnouncement(item.id);}}>حذف <span aria-hidden="true">×</span></button>
-            <div className="announcement-top"><span className="announcement-kind">{item.category || "تحديث جديد"}</span>{!readAnnouncementIds.includes(item.id)&&<span className="announcement-new-pill">جديد ✦</span>}<time>{item.date || ""}</time></div>
+            <div className="announcement-top"><span className="announcement-kind">{item.category || "تحديث جديد"}</span>{!readAnnouncementIds.includes(item.id)&&<span className="announcement-new-pill">جديد ✦</span>}<time>{item.date || "تحديث من المملكة"}</time></div>
             <h3>{item.title}</h3>
             <p>{item.message}</p>
             {(item.level || item.world) && <div className="announcement-tags">{item.level ? <span>المستوى {item.level}</span> : null}{item.world ? <span>{item.world}</span> : null}</div>}
-            {item.whatsappUrl ? <a className="announcement-whatsapp" href={item.whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} aria-label="تواصل مع إدارة اللعبة عبر واتساب"><span aria-hidden="true">☏</span> تواصل عبر واتساب <span aria-hidden="true">↗</span></a> : <div className="announcement-action">{item.target==="player-profile" ? "افتح متجر هوية اللاعب ←" : item.target==="shop" ? "افتح المتجر ←" : (item.target==="maps" || item.level) ? "انتقل إلى خريطة المستويات ←" : "عرض التفاصيل"}</div>}
+            {item.whatsappUrl ? <a className="announcement-whatsapp" href={item.whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} aria-label="تواصل مع إدارة اللعبة عبر واتساب"><span aria-hidden="true">☏</span> تواصل مع الإدارة <span aria-hidden="true">↗</span></a> : <div className="announcement-action">{item.target==="player-profile" ? "استكشف متجر هوية اللاعب ←" : item.target==="shop" || item.target==="level-shop" ? "انتقل إلى المتجر ←" : (item.target==="maps" || item.level) ? "اكتشف المستويات ←" : "عرض تفاصيل التحديث ←"}</div>}
           </article>
-        )) : <div className="notice">لا توجد إشعارات حاليًا. ستظهر هنا الرسائل الجديدة عند نشرها.</div>}
+        )) : <div className="notification-empty"><span>✦</span><strong>{notificationFilter==="unread"?"أحسنت! لا توجد رسائل غير مقروءة":"لا توجد إشعارات حاليًا"}</strong><p>{notificationFilter==="unread"?"لقد اطلعت على جميع أخبار المملكة الجديدة.":"ستظهر هنا أخبار اللعبة وتحديثاتها فور نشرها."}</p></div>}
       </div>
     ),
     shop: gameSettings.shop_open ? shopPage : <div className="notice"><Lock /> المتجر مغلق حاليًا من الإدارة.</div>,
