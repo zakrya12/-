@@ -99,7 +99,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
       const unlocks = milestones.filter(x=>isMilestoneUnlocked(x,playerStats));
       if (unlocks.length) {
         await cloudRequest("/rest/v1/player_profile_achievements?on_conflict=user_id,achievement_key",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(unlocks.map(x=>({user_id:active.user.id,achievement_key:x.key,title:x.title})))});
-        const refreshed = await cloudRequest("/rest/v1/player_profile_achievements?select=title,achieved_at&order=achieved_at.desc&limit=30");
+        const refreshed = await cloudRequest("/rest/v1/player_profile_achievements?select=title,achieved_at&user_id=eq."+encodeURIComponent(active.user.id)+"&order=achieved_at.desc&limit=30");
         setHistory(Array.isArray(refreshed)?refreshed:[]);
       }
       setCloudReady(true);
@@ -117,7 +117,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
     if(!unlocks.length)return;
     let active=true;
     void cloudRequest("/rest/v1/player_profile_achievements?on_conflict=user_id,achievement_key",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(unlocks.map(x=>({user_id:session.user.id,achievement_key:x.key,title:x.title})))})
-      .then(()=>cloudRequest("/rest/v1/player_profile_achievements?select=title,achieved_at&order=achieved_at.desc&limit=30"))
+      .then(()=>cloudRequest("/rest/v1/player_profile_achievements?select=title,achieved_at&user_id=eq."+encodeURIComponent(session.user.id)+"&order=achieved_at.desc&limit=30"))
       .then(rows=>{if(active)setHistory(Array.isArray(rows)?rows:[]);})
       .catch(e=>toast("تعذر مزامنة سجل الإنجازات: "+friendlyError(e)));
     return()=>{active=false;};
