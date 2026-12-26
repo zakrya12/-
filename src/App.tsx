@@ -217,8 +217,13 @@ export default function App() {
     if (!announcements.length) return;
     const ids = announcements.map(item => item.id);
     if (knownAnnouncementIds.current === null) {
+      let previouslyKnown: string[] = [];
+      try { previouslyKnown = JSON.parse(localStorage.getItem("kingdom_known_announcements") || "[]"); } catch {}
+      const firstLoad = !previouslyKnown.length;
+      const freshOnReturn = announcements.filter(item => !previouslyKnown.includes(item.id));
       knownAnnouncementIds.current = ids;
-      const launchUpdate = announcements.find(item => item.id === "2026-12-24-identity-store-timed-purchases");
+      localStorage.setItem("kingdom_known_announcements", JSON.stringify(ids));
+      const launchUpdate = firstLoad ? announcements[0] : freshOnReturn[0];
       if (launchUpdate && !readAnnouncementIds.includes(launchUpdate.id)) {
         notify(launchUpdate.title + " — " + launchUpdate.message);
         window.setTimeout(() => notify(""), 8000);
@@ -234,6 +239,7 @@ export default function App() {
     }
     const fresh = announcements.filter(item => !knownAnnouncementIds.current!.includes(item.id));
     knownAnnouncementIds.current = ids;
+    localStorage.setItem("kingdom_known_announcements", JSON.stringify(ids));
     if (!fresh.length) return;
     const latest = fresh[0];
     notify(latest.title + " — " + latest.message);
