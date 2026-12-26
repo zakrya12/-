@@ -2184,3 +2184,38 @@ header .balance.balance-premium{height:2.55em;min-width:8.1em;padding:0 1.85em 0
 }
 
 .friends-profile-actions .remove-friend-button{background:linear-gradient(145deg,#ffb8c2,#df536c);border-color:#ffd0d8;color:#5d1731}
+
+
+/* Premium notification center refinement */
+.notification-center{gap:14px;padding-bottom:8px}
+.notification-hero{position:relative;display:flex;align-items:center;gap:13px;padding:16px;border:1px solid #e8cb8c88;border-radius:20px;background:radial-gradient(circle at 95% 0,#b77aff35,transparent 42%),linear-gradient(135deg,#3b1c68,#1b1038 72%);box-shadow:0 10px 25px #09001855,inset 0 1px 0 #ffffff22}
+.notification-hero-icon{flex:0 0 48px;width:48px;height:48px;display:grid;place-items:center;border-radius:16px;color:#35184f;background:linear-gradient(145deg,#fff0ad,#e5b85b 55%,#b8edff);box-shadow:0 0 20px #e8c77b55}
+.notification-hero-icon svg{width:25px;height:25px;stroke-width:2.5}
+.notification-hero-copy{display:grid;gap:4px;min-width:0;flex:1}
+.notification-hero-copy strong{color:#fff0ad;font-size:15px;font-weight:1000}
+.notification-hero-copy span{color:#e9def9;font-size:11px;line-height:1.7;font-weight:600}
+.notification-unread-total{display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border-radius:16px;background:#ffffff12;border:1px solid #ffe6a755}
+.notification-unread-total b{color:#ffe39a;font-size:21px;line-height:1.1}
+.notification-unread-total small{color:#e9d9ff;font-size:9px;font-weight:800}
+.notification-toolbar-pro{position:sticky;top:-12px;display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;padding:10px;background:linear-gradient(120deg,#24113fef,#4a2b68ef);border:1px solid #d5b27a66;border-radius:16px;backdrop-filter:blur(12px);z-index:4}
+.notification-filters,.notification-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.notification-filters button,.mark-read-notifications{border:1px solid #ffffff22;border-radius:11px;padding:7px 10px;background:#ffffff0d;color:#e8def8;font:inherit;font-size:10px;font-weight:900}
+.notification-filters button span{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-inline-start:3px;padding:0 4px;border-radius:99px;background:#ffffff1c;color:#fff}
+.notification-filters button.is-active{border-color:#ffe39a;background:linear-gradient(120deg,#ffe9a4,#e9bc61);color:#291344;box-shadow:0 3px 12px #e8bf6844}
+.notification-filters button.is-active span{background:#3c205c;color:#fff}
+.mark-read-notifications{color:#c9f5dc;border-color:#6be6a344;background:#1c9a5c22}
+.mark-read-notifications:disabled,.delete-all-notifications:disabled{opacity:.4;cursor:not-allowed}
+.notification-tools .delete-all-notifications{padding:7px 10px;font-size:10px}
+.notification-card-accent{position:absolute;top:0;right:0;width:4px;height:100%;background:linear-gradient(#ffe49b,#bd83ff,#79e8ff);opacity:.9}
+.notification-center .announcement-card{padding:17px 16px 15px 18px;border-radius:19px}
+.notification-center .announcement-card h3{padding-inline-end:42px;font-size:clamp(16px,4.2vw,19px);line-height:1.6;letter-spacing:.05px}
+.notification-center .announcement-card p{font-size:clamp(13px,3.6vw,15px);line-height:2.05;color:#f5efff}
+.notification-center .announcement-card.is-unread h3{color:#fff0a7}
+.notification-center .announcement-card.is-read h3{color:#e5d8fa}
+.notification-center .announcement-top time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.notification-center .delete-notification{font-size:10px;opacity:.85}
+.notification-empty{display:grid;justify-items:center;gap:7px;padding:30px 18px;border:1px dashed #cba8f066;border-radius:20px;background:#ffffff08;text-align:center}
+.notification-empty>span{display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:#ffe7a51a;color:#ffe5a0;font-size:25px}
+.notification-empty strong{color:#fff0ac;font-size:15px}
+.notification-empty p{margin:0;color:#d8cbea;font-size:12px;line-height:1.8}
+@media(max-width:480px){.notification-hero{gap:9px;padding:13px}.notification-hero-icon{width:42px;height:42px;flex-basis:42px}.notification-hero-copy strong{font-size:13px}.notification-hero-copy span{font-size:10px}.notification-unread-total{width:46px;height:46px;flex-basis:46px}.notification-toolbar-pro{align-items:stretch}.notification-filters,.notification-tools{width:100%;justify-content:space-between}.notification-filters button{flex:1}.notification-tools button{flex:1}.notification-center .announcement-card{padding:14px 13px}.notification-center .announcement-card p{font-size:13px;line-height:1.95}}
