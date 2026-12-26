@@ -19,7 +19,25 @@ function makeCatalog(): Cosmetic[] {
   return items;
 }
 const catalog = makeCatalog();
-const milestones = [{key:"first-win",title:"أول انتصار",at:1},{key:"five-wins",title:"صائد الجواهر",at:5},{key:"ten-wins",title:"مغامر نشيط",at:10},{key:"twenty-five-wins",title:"بطل المملكة",at:25},{key:"fifty-wins",title:"سيد العوالم",at:50},{key:"seventy-five-wins",title:"ملك الجواهر",at:75},{key:"all-wins",title:"أسطورة الجواهر",at:103}];
+type Milestone = {key:string;title:string;metric:"wins"|"level"|"score"|"played";at:number;tier:"silver"|"gold"|"legendary";description:string};
+const milestones:Milestone[] = [
+  {key:"first-win",title:"أول انتصار",metric:"wins",at:1,tier:"silver",description:"أكمل مستوى واحدًا"},
+  {key:"five-wins",title:"صائد الجواهر",metric:"wins",at:5,tier:"silver",description:"أكمل 5 مستويات"},
+  {key:"ten-wins",title:"مغامر نشيط",metric:"wins",at:10,tier:"silver",description:"أكمل 10 مستويات"},
+  {key:"twenty-five-wins",title:"بطل المملكة",metric:"wins",at:25,tier:"gold",description:"أكمل 25 مستوى"},
+  {key:"fifty-wins",title:"سيد العوالم",metric:"wins",at:50,tier:"gold",description:"أكمل 50 مستوى"},
+  {key:"seventy-five-wins",title:"ملك الجواهر",metric:"wins",at:75,tier:"legendary",description:"أكمل 75 مستوى"},
+  {key:"all-wins",title:"أسطورة الجواهر",metric:"wins",at:103,tier:"legendary",description:"أكمل المستويات الـ103"},
+  {key:"level-25",title:"فاتح البوابات",metric:"level",at:25,tier:"silver",description:"بلغ المستوى 25"},
+  {key:"level-60",title:"قاهر العوالم",metric:"level",at:60,tier:"gold",description:"بلغ المستوى 60"},
+  {key:"level-103",title:"تاج الخلود",metric:"level",at:103,tier:"legendary",description:"بلغ المستوى الأسطوري 103"},
+  {key:"score-100k",title:"جامع النقاط",metric:"score",at:100000,tier:"gold",description:"اجمع 100,000 نقطة"},
+  {key:"games-100",title:"لاعب لا يهدأ",metric:"played",at:100,tier:"silver",description:"العب 100 جولة"}
+];
+function isMilestoneUnlocked(item:Milestone,stats:{bestLevel:number;wins:number;points:number;played:number}) {
+  const value=item.metric==="wins"?stats.wins:item.metric==="level"?stats.bestLevel:item.metric==="score"?stats.points:stats.played;
+  return value>=item.at;
+}
 function friendlyError(error: unknown) { return error instanceof Error ? error.message : "حدث خطأ غير متوقع."; }
 
 export default function ProfileStudio({ player, playerId, onChange, toast }: { player: Player; playerId: string; onChange: (patch: Partial<Player>) => void; toast: (message: string) => void }) {
@@ -59,9 +77,9 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
     try {
       await cloudRequest("/rest/v1/player_account_links?on_conflict=user_id", {method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:active.user.id,player_id:playerId})});
       const results = await Promise.all([
-        cloudRequest("/rest/v1/player_profile_cosmetics?select=cosmetic_key,category,price,acquired_at,expires_at&order=acquired_at.desc"),
-        cloudRequest("/rest/v1/player_profile_settings?select=*&limit=1"),
-        cloudRequest("/rest/v1/player_profile_achievements?select=title,achieved_at&order=achieved_at.desc&limit=30")
+        cloudRequest("/rest/v1/player_profile_cosmetics?select=cosmetic_key,category,price,acquired_at,expires_at&user_id=eq."+encodeURIComponent(active.user.id)+"&order=acquired_at.desc"),
+        cloudRequest("/rest/v1/player_profile_settings?select=*&user_id=eq."+encodeURIComponent(active.user.id)+"&limit=1"),
+        cloudRequest("/rest/v1/player_profile_achievements?select=title,achieved_at&user_id=eq."+encodeURIComponent(active.user.id)+"&order=achieved_at.desc&limit=30")
       ]);
       const items=results[0], profiles=results[1], achievements=results[2];
       const cosmeticRows=Array.isArray(items)?items:[];
@@ -78,7 +96,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
         setSettings(initialSettings);
       }
       setHistory(Array.isArray(achievements)?achievements:[]);
-      const unlocks = milestones.filter(x=>player.won.length>=x.at);
+      const unlocks = milestones.filter(x=>isMilestoneUnlocked(x,playerStats));
       if (unlocks.length) {
         await cloudRequest("/rest/v1/player_profile_achievements?on_conflict=user_id,achievement_key",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(unlocks.map(x=>({user_id:active.user.id,achievement_key:x.key,title:x.title})))});
         const refreshed = await cloudRequest("/rest/v1/player_profile_achievements?select=title,achieved_at&order=achieved_at.desc&limit=30");
@@ -95,7 +113,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
   },[session,cloudReady,player]);
   useEffect(()=>{
     if(!session||!cloudReady)return;
-    const unlocks=milestones.filter(x=>player.won.length>=x.at);
+    const unlocks=milestones.filter(x=>isMilestoneUnlocked(x,playerStats));
     if(!unlocks.length)return;
     let active=true;
     void cloudRequest("/rest/v1/player_profile_achievements?on_conflict=user_id,achievement_key",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(unlocks.map(x=>({user_id:session.user.id,achievement_key:x.key,title:x.title})))})
@@ -103,7 +121,7 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
       .then(rows=>{if(active)setHistory(Array.isArray(rows)?rows:[]);})
       .catch(e=>toast("تعذر مزامنة سجل الإنجازات: "+friendlyError(e)));
     return()=>{active=false;};
-  },[session,cloudReady,player.won.length]);
+  },[session,cloudReady,playerStats]);
   async function submitAuth() {
     if(!email.trim()||!password){setAuthMessage("أدخل البريد الإلكتروني وكلمة المرور.");return;}
     if(password.length<8){setAuthMessage("يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.");return;}
@@ -195,7 +213,8 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
           <div className="profile-title-line">{playerStats.wins>=103?"أسطورة الجواهر":playerStats.wins>=50?"سيد العوالم":playerStats.wins>=10?"بطل المملكة":"مغامر المملكة"}</div>
         </div>
       </div>
-      <div className="profile-level-progress"><span style={{width:Math.min(100,playerStats.bestLevel/103*100)+"%"}}/></div>
+      <div className="profile-progress-caption"><span>تقدم إنجاز المستويات</span><b>{playerStats.wins.toLocaleString("ar-SA")} / 103</b></div>
+      <div className="profile-level-progress" aria-label={"أكملت "+playerStats.wins+" من 103 مستويات"}><span style={{width:Math.min(100,playerStats.wins/103*100)+"%"}}/></div>
       <div className="profile-showcase-bottom"><span><Gem size={14}/> {player.coins.toLocaleString("ar-SA")} جوهرة</span><span><Trophy size={14}/> {playerStats.wins} انتصار</span><button type="button" onClick={()=>void shareCard()}><Share2 size={14}/> مشاركة البطاقة</button></div>
     </div>
     <div className="profile-stats-grid">
@@ -230,11 +249,11 @@ export default function ProfileStudio({ player, playerId, onChange, toast }: { p
       {!session&&<div className="profile-store-login-note"><LockKeyhole/><div><b>الشراء متاح لأصحاب الحسابات</b><small>سجّل الدخول أو أنشئ حسابًا بالبريد الإلكتروني بالأعلى لتحفظ مشترياتك وتستخدمها على أي جهاز.</small></div></div>}
       <div className="profile-store-categories">{(Object.keys(labels) as Category[]).map(key=><button type="button" key={key} className={category===key?"active":""} onClick={()=>setCategory(key)}>{labels[key]} <small>{catalog.filter(x=>x.category===key).length}</small></button>)}</div>
       <input className="profile-search" placeholder="ابحث عن مظهر أو إطار…" value={search} onChange={e=>setSearch(e.target.value)}/>
-      <div className="profile-cosmetic-grid">{filtered.map(item=>{const expires=ownedUntil[item.key];const isOwned=hasOwnedCosmetic(item.key);const isExpired=!!expires&&new Date(expires).getTime()<=storeNow;const activeKey=isOwned&&(item.category==="frame"?settings.active_frame_key===item.key:item.category==="background"?settings.active_background_key===item.key:item.category==="name_frame"?settings.active_name_frame_key===item.key:item.category==="player_id"?settings.custom_player_id===item.value:settings.active_name_color_key===item.key);return <article className={"profile-cosmetic-card "+(item.animated?"animated ":"")+(activeKey?"equipped":"")+(isExpired?" expired":"")} key={item.key} style={{"--cosmetic-hue":item.hue+"deg"} as React.CSSProperties & {"--cosmetic-hue": string}}><div className="profile-cosmetic-preview">{item.category==="background"?<span>{item.sample}</span>:item.category==="frame"?<span className="mini-avatar">{item.sample}</span>:item.category==="player_id"?<span className="mini-id">{item.value}</span>:<span className="mini-name">{item.sample}</span>}</div><b>{item.name}</b><small>{item.rarity}{item.animated?" · متحرك":""}</small>{isOwned?<small className="profile-cosmetic-expiry">{expires?"نشط حتى "+new Date(expires).toLocaleDateString("ar-SA"):"مملوك دائمًا"}</small>:isExpired?<small className="profile-cosmetic-expiry expired-label">انتهت الصلاحية • جدّد الآن</small>:<small className="profile-cosmetic-expiry">اختر مدة التفعيل</small>}{activeKey?<div className="profile-cosmetic-actions"><button type="button" disabled>مجهز حاليًا</button><button type="button" disabled={busy||!session} onClick={()=>buy(item)}>تمديد المدة</button></div>:isOwned?<div className="profile-cosmetic-actions"><button type="button" disabled={busy||!session} onClick={()=>void equip(item)}>تجهيز</button><button type="button" disabled={busy||!session} onClick={()=>buy(item)}>تمديد المدة</button></div>:<button type="button" disabled={busy||!session} onClick={()=>buy(item)}>{isExpired?"تجديد الميزة":"اختيار المدة والشراء"} <span><Gem size={12}/> من 1,000</span></button>}</article>;})}</div>
+      <div className="profile-cosmetic-grid">{filtered.map(item=>{const expires=ownedUntil[item.key];const isOwned=hasOwnedCosmetic(item.key);const isExpired=!!expires&&new Date(expires).getTime()<=storeNow;const activeKey=isOwned&&(item.category==="frame"?settings.active_frame_key===item.key:item.category==="background"?settings.active_background_key===item.key:item.category==="name_frame"?settings.active_name_frame_key===item.key:item.category==="player_id"?settings.custom_player_id===item.value:settings.active_name_color_key===item.key);return <article className={"profile-cosmetic-card "+(item.animated?"animated ":"")+(activeKey?"equipped":"")+(isExpired?" expired":"")} key={item.key} style={{"--cosmetic-hue":item.hue+"deg"} as React.CSSProperties & {"--cosmetic-hue": string}}><div className={"profile-cosmetic-preview art-"+item.category} aria-hidden="true">{item.category==="player_id"?<span className="mini-id">{item.value}</span>:item.category==="name_style"?<span className="mini-name">Aa</span>:item.category==="name_frame"?<span className="art-name-sample">Aa</span>:<span className="art-crystal">✦</span>}</div><b>{item.name}</b><small>{item.rarity}{item.animated?" · متحرك":""}</small>{isOwned?<small className="profile-cosmetic-expiry">{expires?"نشط حتى "+new Date(expires).toLocaleDateString("ar-SA"):"مملوك دائمًا"}</small>:isExpired?<small className="profile-cosmetic-expiry expired-label">انتهت الصلاحية • جدّد الآن</small>:<small className="profile-cosmetic-expiry">اختر مدة التفعيل</small>}{activeKey?<div className="profile-cosmetic-actions"><button type="button" disabled>مجهز حاليًا</button><button type="button" disabled={busy||!session} onClick={()=>buy(item)}>تمديد المدة</button></div>:isOwned?<div className="profile-cosmetic-actions"><button type="button" disabled={busy||!session} onClick={()=>void equip(item)}>تجهيز</button><button type="button" disabled={busy||!session} onClick={()=>buy(item)}>تمديد المدة</button></div>:<button type="button" disabled={busy||!session} onClick={()=>buy(item)}>{isExpired?"تجديد الميزة":"اختيار المدة والشراء"} <span><Gem size={12}/> من 1,000</span></button>}</article>;})}</div>
       <p className="profile-store-foot">المملوك النشط: {ownedCount} قطعة · تُحفظ المشتريات على حسابك ويمكن استعادتها بعد تسجيل الدخول من جهاز آخر.</p>
       {purchaseItem&&<div className="profile-purchase-backdrop" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy)setPurchaseItem(null);}}><section className="profile-purchase-modal" role="dialog" aria-modal="true" aria-label="اختيار مدة الشراء"><button type="button" className="profile-purchase-close" disabled={busy} onClick={()=>setPurchaseItem(null)}>×</button><div className="profile-purchase-emblem">{purchaseItem.sample}</div><span className="profile-purchase-kicker">متجر هوية اللاعب • تفعيل مؤقت</span><h3>{purchaseItem.name}</h3><p>اختر مدة الميزة. عند التجديد تُضاف المدة الجديدة إلى نهاية المدة الحالية.</p><div className="profile-duration-options"><button type="button" className={durationUnit==="hour"?"active":""} onClick={()=>setDurationUnit("hour")}>ساعة <b>1,000</b></button><button type="button" className={durationUnit==="day"?"active":""} onClick={()=>setDurationUnit("day")}>يوم <b>50,000</b></button><button type="button" className={durationUnit==="month"?"active":""} onClick={()=>setDurationUnit("month")}>شهر <b>200,000</b></button></div><div className="profile-duration-count"><button type="button" disabled={durationCount<=1} onClick={()=>setDurationCount(v=>Math.max(1,v-1))}>−</button><div><small>عدد {durationLabel}</small><b>{durationCount}</b></div><button type="button" disabled={durationCount>=(durationUnit==="hour"?720:durationUnit==="day"?365:24)} onClick={()=>setDurationCount(v=>Math.min(durationUnit==="hour"?720:durationUnit==="day"?365:24,v+1))}>+</button></div><div className="profile-duration-total"><span>الإجمالي</span><strong><Gem size={19}/>{durationTotal.toLocaleString("ar-SA")} جوهرة</strong></div><small className="profile-duration-balance">رصيدك الحالي: {player.coins.toLocaleString("ar-SA")} • المتبقي بعد الشراء: {Math.max(0,player.coins-durationTotal).toLocaleString("ar-SA")}</small><button type="button" className="profile-duration-confirm" disabled={busy||player.coins<durationTotal} onClick={()=>void confirmCosmeticPurchase()}>{busy?"جارٍ تنفيذ الشراء بأمان…":"تأكيد الشراء وتفعيل الميزة"}</button>{player.coins<durationTotal&&<small className="profile-duration-insufficient">رصيدك لا يكفي. اشحن رصيدك أولًا.</small>}</section></div>}
     </div>}
-    {subtab==="achievements"&&<div className="profile-achievements"><h3>أوسمة المملكة وإنجازاتك</h3><p>تُفتح تلقائيًا عند تحقيق عدد الانتصارات المطلوب.</p><div className="profile-achievement-grid">{milestones.map(item=>{const done=playerStats.wins>=item.at;return <div className={"profile-achievement "+(done?"unlocked":"")} key={item.key}><span>{done?"🏆":"🔒"}</span><div><b>{item.title}</b><small>{item.at} انتصار</small></div><strong>{done?"مفتوح":playerStats.wins+"/"+item.at}</strong></div>;})}</div><h3>سجل الإنجازات</h3>{history.length?<div className="profile-history">{history.slice(0,showAllHistory?30:5).map((x,i)=><div key={x.title+i}><Award size={15}/><span>{x.title}</span><time>{new Date(x.achieved_at).toLocaleDateString("ar-SA")}</time></div>)}</div>:<p className="profile-empty">سجّل الدخول وابدأ بتحقيق الانتصارات ليظهر سجل إنجازاتك.</p>}{history.length>5&&<button className="plain" onClick={()=>setShowAllHistory(v=>!v)}>{showAllHistory?"عرض أقل":"عرض السجل كاملًا"}</button>}</div>}
+    {subtab==="achievements"&&<div className="profile-achievements"><h3>أوسمة المملكة وإنجازاتك</h3><p>تُفتح الأوسمة تلقائيًا عند تحقيق شروطها الفعلية في اللعب.</p><div className="profile-achievement-grid">{milestones.map(item=>{const done=isMilestoneUnlocked(item,playerStats);const current=item.metric==="wins"?playerStats.wins:item.metric==="level"?playerStats.bestLevel:item.metric==="score"?playerStats.points:playerStats.played;const metricLabel=item.metric==="wins"?"انتصار":item.metric==="level"?"مستوى":item.metric==="score"?"نقطة":"جولة";return <div className={"profile-achievement "+(done?"unlocked":"")+" tier-"+item.tier} key={item.key}><span>{done?(item.tier==="legendary"?"👑":item.tier==="gold"?"🏅":"🥈"):"🔒"}</span><div><b>{item.title}</b><small>{item.description} · {item.tier==="legendary"?"أسطوري":item.tier==="gold"?"ذهبي":"فضي"}</small></div><strong>{done?"مفتوح":current.toLocaleString("ar-SA")+" / "+item.at.toLocaleString("ar-SA")+" "+metricLabel}</strong></div>;})}</div><h3>سجل الإنجازات</h3>{history.length?<div className="profile-history">{history.slice(0,showAllHistory?30:5).map((x,i)=><div key={x.title+i}><Award size={15}/><span>{x.title}</span><time>{new Date(x.achieved_at).toLocaleDateString("ar-SA")}</time></div>)}</div>:<p className="profile-empty">سجّل الدخول وابدأ بتحقيق الانتصارات ليظهر سجل إنجازاتك.</p>}{history.length>5&&<button className="plain" onClick={()=>setShowAllHistory(v=>!v)}>{showAllHistory?"عرض أقل":"عرض السجل كاملًا"}</button>}</div>}
     {subtab==="account"&&<div className="profile-account-panel"><h3>حسابك ومزامنة المملكة</h3><div className="profile-account-row"><span>حالة الحساب</span><b>{session?"متصل":"ضيف على هذا الجهاز"}</b></div><div className="profile-account-row"><span>معرّف اللاعب الأساسي</span><b>{playerId.slice(0,12).toUpperCase()}</b></div><div className="profile-account-row"><span>المعرّف المميز</span><b>{currentId}</b></div><div className="profile-account-row"><span>المقتنيات المحفوظة</span><b>{ownedCount}</b></div><p>عند تسجيل الدخول بنفس البريد على جهاز آخر، يتم تحميل المظاهر والإطارات والإنجازات من قاعدة البيانات.</p>{!session&&<button className="action green" onClick={()=>setSubtab("store")}><LogIn size={16}/> سجّل الدخول للمتابعة</button>}</div>}
   </section>;
 }
